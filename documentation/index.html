@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BET Documentation — Game Mechanics and Economic Design</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/site-header.css" />
+  <style>
+    :root {
+      --bg:#050506;
+      --panel:#0c0c0f;
+      --panel2:#111116;
+      --text:#f4efe4;
+      --muted:#aaa69f;
+      --accent:#c89b46;
+      --accent2:#e7c979;
+      --line:rgba(205,160,76,.28);
+      --display:"Cinzel",serif;
+      --body:"Manrope",sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:var(--body);background:radial-gradient(1100px 650px at 20% -10%,rgba(113,76,30,.22),var(--bg));color:var(--text);line-height:1.75}
+    .wrap{max-width:1120px;margin:0 auto;padding:32px 20px 56px}
+    .hero{padding:clamp(22px,4vw,40px);border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel),var(--panel2));box-shadow:0 12px 40px rgba(0,0,0,.35)}
+    h1{margin:0 0 12px;font-family:var(--display);font-size:clamp(30px,5vw,50px);font-weight:600;line-height:1.05}
+    .sub{color:var(--muted);max-width:950px;line-height:1.8}
+    .pill{display:inline-block;margin:6px 6px 0 0;padding:7px 10px;border:1px solid var(--line);border-radius:999px;color:#f1dfad;font-size:13px}
+    .grid{margin-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+    .card{display:block;padding:18px;border:1px solid var(--line);border-radius:12px;background:#09090b;text-decoration:none;color:var(--text);transition:.15s ease}
+    .card:hover{border-color:var(--accent);transform:translateY(-1px)}
+    .card h3{margin:0 0 8px;font-family:var(--display);font-size:18px;font-weight:600;color:#e7c979}
+    .card p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+    .note{margin-top:16px;padding:12px;border-left:3px solid var(--accent2);background:#111116;color:#f1dfad;border-radius:8px;line-height:1.5}
+    .foot{margin-top:18px;color:var(--muted);font-size:13px}
+    a:focus-visible{outline:2px solid var(--accent2);outline-offset:4px}
+  </style>
+</head>
+<body class="has-site-header">
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="BetLands home">
+        <img src="../assets/logo.png" alt="BetLands logo">
+        <span>BETLANDS</span>
+      </a>
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <a href="../index.html#feature-rewards">World</a>
+        <a href="../index.html#world">Features</a>
+        <a href="../index.html#games">Games</a>
+        <a href="../pages/demo.html">Demo</a>
+        <a href="../pages/news.html">News &amp; Updates</a>
+        <a href="../documentation/index.html" aria-current="page">Documentation</a>
+      </nav>
+      <a class="button header-button" href="../index.html#newsletter">Join BetLands</a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileMenu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+  <nav class="mobile-menu" id="mobileMenu" aria-label="Mobile navigation" inert>
+    <a href="../index.html#feature-rewards">World</a>
+    <a href="../index.html#world">Features</a>
+    <a href="../index.html#games">Games</a>
+    <a href="../pages/demo.html">Demo</a>
+    <a href="../pages/news.html">News &amp; Updates</a>
+    <a href="../documentation/index.html" aria-current="page">Documentation</a>
+    <a href="../index.html#newsletter" class="gold">Join BetLands</a>
+    <button class="button secondary" id="mobileClose" type="button">Close Menu</button>
+  </nav>
+
+  <div class="wrap">
+    <section class="hero">
+      <h1>BET — Play the World. Own the World. Share in Its Sales.</h1>
+      <p class="sub">
+        BET is a planned MMORPG — mining, crafting, guilds, PvP, and a great settlement race — built around player work and ownership.
+        Land generates tokens for active staking toward a share of game sales, while eligible construction raises fortune: your weight in NFT prize drawings.
+        Rewards depend on delivered systems, final rules and actual revenue; prizes and resales are not guaranteed.
+        These chapters walk through the entire design, from moment-to-moment gameplay to the contracts underneath.
+      </p>
+      <div>
+        <span class="pill">One 690×690 Living World</span>
+        <span class="pill">Play to Earn — Settlers Cost In-Game Resources Only</span>
+        <span class="pill">Land → Tokens → Share of Game Sales</span>
+        <span class="pill">Build Fortune, Win Resellable NFTs</span>
+      </div>
+
+      <div class="grid">
+        <a class="card" href="./reader.html?page=01-overview.js">
+          <h3>1) Welcome to BET</h3>
+          <p>The whole vision in one read: the world, the race, the distinct rewards, and the resource cycle that keeps players needed.</p>
+        </a>
+        <a class="card" href="./reader.html?page=02-race-gameplay.js">
+          <h3>2) Gameplay Deep Dive</h3>
+          <p>Resources and dice-driven scarcity, crafting, thieves, villages and rebel factions, permits, roads, karma, and combat.</p>
+        </a>
+        <a class="card" href="./reader.html?page=03-tokenomics.js">
+          <h3>3) Tokenomics</h3>
+          <p>How land creates tokens, how active staking shares game sales, and the ladder from free player to stakeholder.</p>
+        </a>
+        <a class="card" href="./reader.html?page=04-presale-settlement.js">
+          <h3>4) Presale and the Settlement Race</h3>
+          <p>The multi-round land sale, subdivision strategy, land appraisal, and the expeditions that claim the high-tier frontier.</p>
+        </a>
+        <a class="card" href="./reader.html?page=05-fortune-nfts.js">
+          <h3>5) Fortune and NFTs</h3>
+          <p>How building raises your luck, the provably fair raffles, and a prize pool designed to stay surprising — and sellable.</p>
+        </a>
+        <a class="card" href="./reader.html?page=06-architecture-placeholder.js">
+          <h3>6) Contract and Data Architecture</h3>
+          <p>The Merkle-verified backbone: on-chain land, modular staking and treasury contracts, and provably fair rewards.</p>
+        </a>
+        <a class="card" href="./reader.html?page=07-ai-engine.js">
+          <h3>7) The AI Production Engine</h3>
+          <p>The content pipelines — world, sprites, effects, sound — that let a focused team build and grow a world this large.</p>
+        </a>
+        <a class="card" href="./reader.html?page=08-peer-to-peer-games.js">
+          <h3>8) Peer-to-Peer Games</h3>
+          <p>Player-run tables, commit/reveal, escrow and settlement requirements, and the distinction between betting, cards and fortune.</p>
+        </a>
+      </div>
+
+      <div class="note">
+        Documentation follows the current design narratives while is still in it's first iteration.
+        Therefore, the final outcome may release features in phases and the project scope might be subject to change depending on the volume of game sales.
+      </div>
+      <p class="foot">Written for players deciding whether to play, supporters deciding whether to invest, and reviewers evaluating the design. We think all three end up in the same place.</p>
+    </section>
+  </div>
+  <script src="../js/site-header.js"></script>
+</body>
+</html>

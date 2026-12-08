@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>BET Documentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./reader.css" />
+  <link rel="stylesheet" href="../css/site-header.css" />
+  <script src="./reader.js" defer></script>
+</head>
+<body class="has-site-header">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="BetLands home">
+        <img src="../assets/logo.png" alt="BetLands logo">
+        <span>BETLANDS</span>
+      </a>
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <a href="../index.html#feature-rewards">World</a>
+        <a href="../index.html#world">Features</a>
+        <a href="../index.html#games">Games</a>
+        <a href="../pages/demo.html">Demo</a>
+        <a href="../pages/news.html">News &amp; Updates</a>
+        <a href="../documentation/index.html" aria-current="page">Documentation</a>
+      </nav>
+      <a class="button header-button" href="../index.html#newsletter">Join BetLands</a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileMenu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+  <nav class="mobile-menu" id="mobileMenu" aria-label="Mobile navigation" inert>
+    <a href="../index.html#feature-rewards">World</a>
+    <a href="../index.html#world">Features</a>
+    <a href="../index.html#games">Games</a>
+    <a href="../pages/demo.html">Demo</a>
+    <a href="../pages/news.html">News &amp; Updates</a>
+    <a href="../documentation/index.html" aria-current="page">Documentation</a>
+    <a href="../index.html#newsletter" class="gold">Join BetLands</a>
+    <button class="button secondary" id="mobileClose" type="button">Close Menu</button>
+  </nav>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <nav aria-label="Documentation chapters">
+        <h2>Explore the design</h2>
+        <ol id="chapters"></ol>
+      </nav>
+      <nav id="contents" aria-label="On this page" hidden>
+        <h2>On this page</h2>
+        <ul id="toc"></ul>
+      </nav>
+    </aside>
+    <main id="content" tabindex="-1">
+      <div class="doc-meta">
+        <p class="eyebrow">THE BET WORLD / DESIGN DOCUMENTATION</p>
+        <a id="source" href="./01-overview.js">Document source ↗</a>
+      </div>
+      <p id="status" role="status">Loading documentation…</p>
+      <noscript>
+        <p>This reader needs JavaScript to format Markdown and diagrams.
+          You can also browse the rendered documents
+          <a href="https://github.com/dzimbeck/bet/tree/main/documentation">on GitHub</a>.</p>
+      </noscript>
+      <article id="article" class="markdown" aria-label="Documentation"></article>
+      <nav id="pagination" class="pagination" aria-label="Previous and next chapters" hidden></nav>
+    </main>
+  </div>
+  <footer>BET · Gameplay, ownership, and a living world economy.
+    <a href="./index.html">All documentation</a>
+  </footer>
+  <script src="../js/site-header.js"></script>
+</body>
+</html>

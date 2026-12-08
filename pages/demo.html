@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050506">
+  <meta name="description" content="First look at BetLands gameplay: directional combat, a fully customizable hotbar and the in-game interface. Playable demos arrive as more lands are sold.">
+  <title>Demo — First Look | BetLands</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/index.css">
+  <link rel="stylesheet" href="../css/site-header.css">
+  <style>
+    .demo-page {
+      min-height: calc(100svh - var(--site-header-height));
+      padding: 28px max(20px, calc((100vw - 1120px) / 2));
+      background: linear-gradient(90deg, rgba(5,5,6,.98), rgba(5,5,6,.8)), url("../assets/living-world.png") center / cover;
+    }
+    .demo-actions { display: flex; flex-wrap: wrap; gap: 16px 24px; }
+    .demo-card { max-width: 960px; padding: clamp(48px, 10vw, 120px) 0; }
+    .demo-card h1 { font-family: var(--display); font-size: clamp(1.2rem, 6vw, 2.5rem); line-height: 1.12; }
+    .demo-card p:not(.eyebrow) { max-width: 620px; color: var(--text-soft); line-height: 1.85; margin: 24px 0; }
+    .demo-video { margin: 36px 0; }
+    .demo-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--black); border: 1px solid var(--border); }
+    .demo-video figcaption { margin-top: 10px; color: var(--text-muted); font-size: .9rem; }
+    .demo-card h2 { font-family: var(--display); font-size: clamp(1.4rem, 3vw, 2rem); color: var(--gold-light); margin-top: 48px; }
+    .demo-features { max-width: 680px; margin: 24px 0; padding-left: 1.2em; color: var(--text-soft); line-height: 1.85; }
+    .demo-features li { margin-bottom: 12px; }
+    .demo-features strong, .demo-card p strong { color: var(--text); }
+    .demo-card p a { color: var(--gold-light); text-decoration: underline; text-underline-offset: 4px; }
+    .demo-page a:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 5px; }
+    @media (max-width: 600px) { .demo-actions { flex-direction: column; align-items: flex-start; } }
+  </style>
+</head>
+<body class="has-site-header">
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="BetLands home">
+        <img src="../assets/logo.png" alt="BetLands logo">
+        <span>BETLANDS</span>
+      </a>
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <a href="../index.html#feature-rewards">World</a>
+        <a href="../index.html#world">Features</a>
+        <a href="../index.html#games">Games</a>
+        <a href="../pages/demo.html" aria-current="page">Demo</a>
+        <a href="../pages/news.html">News &amp; Updates</a>
+        <a href="../documentation/index.html">Documentation</a>
+      </nav>
+      <a class="button header-button" href="../index.html#newsletter">Join BetLands</a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileMenu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+  <nav class="mobile-menu" id="mobileMenu" aria-label="Mobile navigation" inert>
+    <a href="../index.html#feature-rewards">World</a>
+    <a href="../index.html#world">Features</a>
+    <a href="../index.html#games">Games</a>
+    <a href="../pages/demo.html" aria-current="page">Demo</a>
+    <a href="../pages/news.html">News &amp; Updates</a>
+    <a href="../documentation/index.html">Documentation</a>
+    <a href="../index.html#newsletter" class="gold">Join BetLands</a>
+    <button class="button secondary" id="mobileClose" type="button">Close Menu</button>
+  </nav>
+
+  <main class="demo-page">
+    <section class="demo-card" aria-labelledby="demo-title">
+      <p class="eyebrow">Gameplay preview: The first look</p>
+      <h1 id="demo-title">Dynamic combat system</h1>
+      <figure class="demo-video">
+        <video controls playsinline preload="metadata" poster="../assets/gameplay-poster.jpg" aria-label="BetLands gameplay preview" aria-describedby="demo-video-caption">
+          <source src="../media/gameplay.mp4" type="video/mp4">
+          Your browser does not support this video. <a href="../media/gameplay.mp4">Download the gameplay preview</a>.
+        </video>
+        <figcaption id="demo-video-caption">Novel design · Interface and combat mechanics</figcaption>
+      </figure>
+      <p>Playable demos will be available as more land is sold during the main sales event.</p>
+
+      <h2>What the First Look Shows</h2>
+      <p>This above video introduces the in-game interface and combat mechanics. The goal is to make combat more fun than typical slash-and-bash: more strategy and puzzle-solving, while still delivering high-impact action.</p>
+      <ul class="demo-features">
+        <li><strong>Directional combat.</strong> The BetLands logo on the hotbar marks directional gameplay. Aim with the mouse or with key presses and clicks, whichever you prefer, to strike and parry with certain enemy types or to aim projectiles.</li>
+        <li><strong>Fully customizable hotkeys.</strong> Assign any key or mouse event to anything in the game, and fill the slots with skills, items or actions.</li>
+        <li><strong>Health and mana orbs</strong> anchor each side of the hotbar.</li>
+        <li><strong>Lateral bars</strong> track stamina and experience, plus an optional third bar for things like cooldowns.</li>
+        <li><strong>Quick-access icons</strong> open the map, skills, settings and inventory.</li>
+      </ul>
+      <p>The goals for the playable demos, the custom AI game engine and the peer-to-peer mini-games are described in the <a href="../documentation/index.html">documentation</a>.</p>
+      <p>In the meantime, trade land, read the documentation or join the mailing list for demo announcements.</p>
+      <div class="demo-actions">
+        <a class="button" href="buy-lands.html">Trade Land</a>
+        <a class="button secondary" href="../documentation/index.html">Read Documentation</a>
+        <a class="button secondary" href="../index.html#newsletter">Get Demo Updates</a>
+      </div>
+    </section>
+  </main>
+  <script src="../js/site-header.js"></script>
+</body>
+</html>
