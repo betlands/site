@@ -492,7 +492,7 @@
             icon: 'info',
             title: 'MetaMask not detected',
             text: local
-              ? 'Browsers do not let MetaMask connect to pages opened directly from a file. Serve this folder over http (for example run other/pythonserver.bat, or "python -m http.server" in the repository folder) and open the page from http://localhost.'
+              ? 'Browsers do not let MetaMask connect to pages opened directly from a file. Serve this folder over http (for example run pythonserver.bat, or "python -m http.server" in the repository folder) and open the page from http://localhost:9000'
               : 'If MetaMask is installed, make sure it is enabled and unlocked, then reload this page. Otherwise install it and reload.',
             showCancelButton: true,
             confirmButtonText: 'Get MetaMask',
@@ -782,8 +782,8 @@
   }
 
   // ===================== Map loading =====================
-  var MAP_URL = '../../other/final-map.js';
-  var ARTWORK_URL = '../../other/graphical-map.png';
+  var MAP_URL = './final-map.js';
+  var ARTWORK_URL = './graphical-map.png';
   var MAX_ZOOM = 60, NUMBERS_ZOOM = 15;
   var ZONE_COLORS = { 27: 'rgba(103, 58, 183, 0.7)', 9: 'rgba(33, 150, 243, 0.7)', 3: 'rgba(76, 175, 80, 0.7)', 1: 'rgba(255, 152, 0, 0.8)' };
   var TOWN_PALETTE = ['#9e5eff', '#f07fd6', '#4fc3f7', '#ffb74d', '#81c784', '#e57373', '#ba68c8', '#4db6ac', '#fff176', '#a1887f'];
