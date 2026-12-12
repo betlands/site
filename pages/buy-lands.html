@@ -27,7 +27,10 @@
     progress { width:100%; accent-color:#d5b568 } .address { overflow-wrap:anywhere; user-select:all }
     #activity { max-height:230px; overflow:auto; padding-left:25px; font-size:.85rem } #activity li { padding:5px; overflow-wrap:anywhere }
     .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px }
-    #owned button { display:block; width:100%; margin-top:6px; text-align:left }
+    #owned { max-height:340px; overflow:auto } #owned button { display:block; width:100%; margin-top:6px; text-align:left }
+    .error-text { max-height:45vh; overflow:auto; text-align:left; white-space:pre-wrap; overflow-wrap:anywhere; padding:4px 8px }
+    .terms { max-height:45vh; overflow:auto; text-align:left; font-size:.92em; padding:0 8px } .terms p { margin:0 0 8px } .terms label { display:flex; gap:6px; align-items:center; margin-top:10px }
+    .terms input { width:auto; appearance:auto; -webkit-appearance:auto; accent-color:#d5b568 }
     .map-wrap { position:relative }
     .map-loading { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:24px; background:rgba(5,5,6,.82); color:#f5e8ca; text-align:center }
     .map-loading progress { width:min(420px,90%); height:14px }
@@ -73,6 +76,14 @@
     .swal2-container.swal2-backdrop-show { background:rgba(0,0,0,.6) }
     .land-popup { text-align:left } .land-popup dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 12px; margin:8px 0 } .land-popup dt { color:#c0b9ab } .land-popup dd { margin:0; overflow-wrap:anywhere }
     .land-popup .price { color:#e7c979; font-size:1.15em; margin-top:8px } .land-popup .note { color:#ffd18d; font-size:.9em }
+    .child-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:10px 0; text-align:left }
+    .child-grid .cell { border:2px solid #49402d; padding:6px 4px; font-size:.78em; line-height:1.35; background:#0d0e10; aspect-ratio:1; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; cursor:pointer; user-select:none; box-sizing:border-box; overflow:hidden }
+    .child-grid .cell.zero { opacity:.55 } .child-grid .cell.sale { background:#153a5c; border-color:#4fc3f7 } .child-grid .cell.carry { border-color:#e7c979; box-shadow:inset 0 0 0 2px #e7c979 }
+    .child-grid .cell strong { display:block; color:#e7c979; margin-bottom:2px } .child-grid .cell small { color:#c0b9ab; display:block }
+    .child-grid .cell .state { color:#f5e8ca; font-weight:600; margin-top:3px }
+    .grid-hint { font-size:.9em; color:#c0b9ab; margin:0 0 4px } .grid-summary { font-size:.95em; color:#e7c979; margin:6px 0 0 }
+    #unifyBox { margin-top:12px } #unifyList { padding-left:20px; font-size:.85rem } #unifyList li { padding:2px 0 } #unifyList .ok { color:#a4dd6a } #unifyList .bad { color:#ff8f59 }
+    #owned .mine-owned { border-left:4px solid #e7c979 } #owned .mine-listed { border-left:4px solid #4fc3f7 }
   </style>
 </head>
 <body class="has-site-header">
@@ -96,10 +107,10 @@
     <details class="panel">
       <summary>Deployment settings</summary>
       <label>BET land contract on Polygon <input id="contractAddress" type="text" placeholder="0x&hellip; (required for live ownership and purchases)" autocomplete="off"></label>
-      <button id="applyDeployment">Verify deployment</button>
-      <p class="muted">The DAI token address is read from the contract and must match the canonical Polygon DAI. Reads rotate between public Polygon RPC endpoints automatically.</p>
+      <div class="row"><button id="applyDeployment">Verify deployment</button><button id="useDefaultDeployment">Use official contract</button></div>
+      <p class="muted">Official deployment: <span class="address" id="defaultDeployment"></span>. The DAI token address is read from the contract and must match the canonical Polygon DAI. Reads rotate between public Polygon RPC endpoints automatically.</p>
     </details>
-    <p id="networkState" role="status">View only &mdash; no contract configured yet.</p>
+    <p id="networkState" role="status">Connecting to the Polygon contract&hellip;</p>
     <div class="layout">
       <div>
         <section class="panel">
@@ -108,6 +119,7 @@
           <div class="row">
             <label>View <select id="mapView"><option value="overlay">Artwork</option><option value="map">World / biomes</option><option value="tier">Tiers</option><option value="inventory">Land inventory</option></select></label>
             <label><input id="showParcels" type="checkbox" checked> Show parcels</label>
+            <label id="showMineLabel" hidden><input id="showMine" type="checkbox"> Show my land</label>
             <label><input id="showTowns" type="checkbox" checked> Towns, guilds &amp; roads</label>
             <button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">&minus;</button><button id="resetView">Fit world</button>
           </div>
@@ -122,10 +134,10 @@
             <div id="mapHint" class="map-hint"></div>
           </div>
           <div class="legend" aria-label="Parcel legend">
-            <span style="--c:rgba(103,58,183,.7)">27&times;27</span><span style="--c:rgba(33,150,243,.7)">9&times;9</span><span style="--c:rgba(76,175,80,.7)">3&times;3</span><span style="--c:rgba(255,152,0,.8)">1&times;1</span><span style="--c:#5c4033">Road</span><span style="--c:#9e5eff">Town / guild</span>
+            <span style="--c:rgba(103,58,183,.7)">27&times;27</span><span style="--c:rgba(33,150,243,.7)">9&times;9</span><span style="--c:rgba(76,175,80,.7)">3&times;3</span><span style="--c:rgba(255,152,0,.8)">1&times;1</span><span style="--c:#5c4033">Road</span><span style="--c:#9e5eff">Town / guild</span><span style="--c:rgba(231,201,121,.85)">My land (gold border, filled by size)</span><span style="--c:rgba(244,67,54,.7)">Owned by others (seen on chain)</span>
           </div>
           <div class="row"><label>X <input id="pickX" type="number" min="0" max="689" value="0"></label><label>Y <input id="pickY" type="number" min="0" max="689" value="0"></label><button id="pickCell">Inspect coordinates</button></div>
-          <p class="muted">Click a land to see its details and buy options. Zoom all the way in to switch to the biome map for precise clicking. Land inventory colors show the original classification: gold presale, blue assignable, purple reserved. Land details, d12 numbers and proofs load per map section as you click, zoom in or drag (the map pauses with a progress bar meanwhile); loaded sections are cached in this browser.</p>
+          <p class="muted">Click a land to see its details and buy options. Zoom all the way in to switch to the biome map for precise clicking. Land inventory colors show the original classification: gold presale, blue assignable, purple reserved. Land details, d12 numbers and proofs load per map section as you click, zoom in or drag (the map pauses with a progress bar meanwhile); loaded sections are cached in this browser. Ownership changes and subdivisions are read from the chain when you click a land and remembered locally.</p>
         </section>
         <section class="panel">
           <h2>Selected land</h2>
@@ -134,6 +146,7 @@
           <p id="priceSummary"></p>
           <p id="ownerState" role="status"></p>
           <div id="hierarchy" class="row"></div>
+          <div id="unifyBox" class="panel" hidden><h3>Unify nine lands</h3><p id="unifyState" class="muted"></p><ul id="unifyList"></ul><div class="row"><button id="unifyGo">Unify now</button><button id="unifyCancel">Cancel</button></div></div>
           <details><summary>All land data</summary><pre id="selectionData">No selection</pre></details>
           <details><summary>Merkle proof</summary><pre id="proofData">Load the world map to compute proofs.</pre></details>
           <label id="escrowOption" hidden><input id="escrowOptIn" type="checkbox"> Opt into refundable presale escrow (restricts transfers until the funding threshold is met)</label>
@@ -158,7 +171,7 @@
           </details>
         </section>
         <section class="panel"><h2>My lands</h2><p id="ownedState">Log in to see the lands you own.</p><div id="owned"></div><button id="moreOwned" hidden>Load more</button></section>
-        <section class="panel"><h2>Contract</h2><pre id="contractState">No verified deployment.</pre><div id="accountActions" class="actions"></div><div id="adminActions" class="actions"></div></section>
+        <section class="panel"><h2>Contract</h2><pre id="contractState">Connecting…</pre><div class="row"><button id="contractRefresh" hidden>Refresh contract</button><button id="resetDb">Reset local database</button></div><p id="cacheState" class="muted"></p><div id="accountActions" class="actions"></div><div id="adminActions" class="actions"></div></section>
         <section class="panel"><h2>Activity</h2><ol id="activity" aria-live="polite"></ol></section>
       </div>
     </div>
@@ -170,14 +183,20 @@
   <script src="zxcvbn.js"></script>
   <script src="crypto-sha256.js"></script>
   <script src="rotating-provider.js"></script>
+  <script src="betlandsABI.js"></script>
   <script>
   // ===================== Constants and ABI =====================
   var ZERO = '0x0000000000000000000000000000000000000000';
   var POLYGON_DAI = '0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063';
+  var DEFAULT_CONTRACT = '0x3D116c7Cd8252CD683D9FDF51A8AC3037281c3E2'; // BET land contract, Polygon mainnet
+  var DEPLOYMENT_KEY = 'betlands-deployment';
   var HASH = /^0x[0-9a-f]{64}$/i;
   var TOTAL_WEIGHT = '573043371';
   var PRESALE_CAP = 10000000n * 10n ** 18n;
-  var STATUS_NAMES = ['Subdivided (children active)', 'Initial sale', 'Assignable', 'Owned', 'Open presale', 'Pending transfer'];
+  // Pricing inputs (land.sol constants). Defaults are used until the contract is read; the chain values trump them.
+  var pricing = { presaleCap: PRESALE_CAP, totalWeight: BigInt(TOTAL_WEIGHT), discountBps: 1500n, totalRounds: 4 };
+  var LIVE_TTL = 60000; // dynamic contract values (round, raised, deadline) are re-read at most once a minute unless a transaction forces it
+  var STATUS_NAMES = ['Subdivided (children active)', 'Initial sale — public', 'Assignable (multisig)', 'Owned — private', 'Open presale — public resale', 'Pending transfer'];
   var BIOMES = ['beach','boreal forest','chaparral','darkland','deep water','desert','ethereal','fire land','grassland','ice','jagged mountain','magic land','pinkland','raceland','river water','rocky mountain','shallow water','shrubland','snowy mountain','steppe','taiga','temperate conifer forest','temperate desert','temperate rain forest','temperate seasonal forest','tropical desert','tropical rain forest','tropical seasonal forest'];
   var ZONING = ['R1','R2','R3','A1','A2','A3','C1','C2','C3','I1','I2','I3','Road','Village','Port'];
   var RESOURCES = { wood:'wood', water:'water', farming:'farming', mining_minerals:'minerals', stone:'stone', gathering:'gather', animals:'animals', rare:'rare' };
@@ -186,20 +205,24 @@
   var PARENT_FIELDS = [['x','uint16'],['y','uint16'],['size','uint8'],['status','uint8[]'],['weight','uint128']];
   var PLOT_FIELDS = [['owner','address'],['x','uint16'],['y','uint16'],['size','uint8'],['data','bytes8[]'],['status','uint8[]'],['weight','uint128']];
   function arg(type, name) { return { name: name || '', type: type }; }
-  function tuple(name, list) { return { name: name, type: 'tuple', components: list.map(function(f) { return arg(f[1], f[0]); }) }; }
+  function tuple(name, list, array) { return { name: name, type: array ? 'tuple[]' : 'tuple', components: list.map(function(f) { return arg(f[1], f[0]); }) }; }
   function fn(name, inputs, outputs, mutability) { return { name: name, type: 'function', inputs: inputs || [], outputs: outputs || [], stateMutability: mutability || 'view' }; }
   var LAND_ABI = [
-    fn('dai', [], [arg('address')]), fn('minter', [], [arg('address')]), fn('assigner', [], [arg('address')]), fn('dataAssigner', [], [arg('address')]),
+    fn('minter', [], [arg('address')]), fn('assigner', [], [arg('address')]), fn('dataAssigner', [], [arg('address')]),
     fn('plotsRoot', [], [arg('bytes32')]), fn('fundRound', [], [arg('uint8')]), fn('TOTAL_WEIGHT', [], [arg('uint128')]),
+    fn('presaleCap', [], [arg('uint256')]), fn('ROUND_DISCOUNT_BPS', [], [arg('uint16')]), fn('TOTAL_ROUNDS', [], [arg('uint8')]), fn('MAP_SIZE', [], [arg('uint16')]),
     fn('totalRaised', [], [arg('uint256')]), fn('refundDeadline', [], [arg('uint256')]), fn('WITHDRAW_THRESHOLD', [], [arg('uint256')]), fn('minterCredit', [], [arg('uint256')]),
     fn('fundsWithdrawn', [], [arg('bool')]), fn('timelockExtended', [], [arg('bool')]),
     fn('optOut', [arg('address')], [arg('bool')]), fn('earlyRefundAuthorized', [arg('address')], [arg('bool')]), fn('hasApprovedContract', [arg('address')], [arg('bool')]),
-    fn('activeRefundBalance', [arg('address')], [arg('uint256')]), fn('ownedHashCount', [arg('address')], [arg('uint256')]),
-    fn('ownedHashes', [arg('address'), arg('uint256')], [arg('bytes32')]),
+    fn('activeRefundBalance', [arg('address')], [arg('uint256')]), fn('getLength', [arg('uint8'), arg('address')], [arg('uint256')]),
+    fn('ownedHashes', [arg('address'), arg('uint256')], [arg('bytes32')]), fn('claimedHashes', [arg('uint256')], [arg('bytes32')]),
+    fn('isEscrowed', [arg('address'), arg('bytes32')], [arg('bool')]), fn('claimRound', [arg('bytes32')], [arg('uint8')]),
     fn('revealed', [arg('bytes32')], [arg('bool')]), fn('pendingApproval', [arg('bytes32')], [arg('bool')]), fn('activeApproved', [arg('bytes32')], [arg('address')]),
     fn('getPlotData', [arg('bytes32')], [tuple('', PLOT_FIELDS)]), fn('priceOf', [arg('bytes32')], [arg('uint256')]),
     fn('revealSquare', [tuple('square', SQUARE_FIELDS), arg('bytes32[]', 'proof')], [arg('bytes32')], 'nonpayable'),
     fn('revealParent', [tuple('parent', PARENT_FIELDS), arg('bytes32[]', 'proof')], [arg('bytes32')], 'nonpayable'),
+    fn('revealSquares', [tuple('squares', SQUARE_FIELDS, true), arg('bytes32[][]', 'proofs')], [], 'nonpayable'),
+    fn('revealParents', [tuple('parents', PARENT_FIELDS, true), arg('bytes32[][]', 'proofs')], [], 'nonpayable'),
     fn('claimLand', [arg('bytes32'), arg('bool')], [], 'nonpayable'),
     fn('subdivide', [arg('bytes32'), arg('uint8'), arg('uint8[]')], [], 'nonpayable'),
     fn('unify', [arg('bytes32[9]')], [arg('bytes32')], 'nonpayable'),
@@ -208,7 +231,7 @@
     fn('setPlotData', [arg('bytes32'), arg('bytes8[]')], [], 'nonpayable'),
     fn('setMinter', [arg('address')], [], 'nonpayable'), fn('setAssigner', [arg('address')], [], 'nonpayable'), fn('setDataAssigner', [arg('address')], [], 'nonpayable'),
     fn('refund', [arg('address')], [], 'nonpayable'), fn('authorizeEarlyRefund', [arg('address'), arg('bool')], [], 'nonpayable'),
-    fn('reclaimLand', [arg('address'), arg('uint256[]'), arg('bytes32[]')], [], 'nonpayable'),
+    fn('reclaimLand', [arg('address'), arg('uint256[]'), arg('bytes32[]'), arg('bool')], [], 'nonpayable'),
     fn('advanceRound', [], [], 'nonpayable'), fn('withdrawFunds', [], [], 'nonpayable'), fn('extendTimelock', [], [], 'nonpayable'),
     fn('releaseTimelock', [], [], 'nonpayable'), fn('withdrawMinterCredit', [], [], 'nonpayable')
   ];
@@ -229,29 +252,47 @@
   var landContract = null, daiContract = null, deployment = null, live = null;
   var mapData = null, plotsByPosition = {}, initialGrid = null;
   var selected = null, selectedSquare = null, chainInfo = null;
-  var ownedOffset = 0, ownedCount = 0;
+  var ownedOffset = 0, ownedCount = 0, ownedPlots = [];
+  var chainCache = {}, chainCacheCount = 0, unifyPreview = null, chainReads = {};
   var busy = false;
 
   // ===================== Validation (bridge style) =====================
   function validation(input) {
-    if (Array.isArray(input)) {
-      return input.map(function(item) { return validation(item); });
-    }
-    if (input !== null && typeof input === 'object') {
-      var result = {};
-      Object.keys(input).forEach(function(key) {
-        var safeKey = /^[a-zA-Z0-9_-]+$/.test(key) ? key : "";
-        if (safeKey !== "") {
-          result[safeKey] = validation(input[key]);
-        }
-      });
-      return result;
-    }
-    if (!input && input !== 0) return "";
-    var str = String(input);
-    if (str.toLowerCase() == "true") { return true; }
-    if (str.toLowerCase() == "false") { return false; }
-    return /^[a-zA-Z0-9_-]+$/.test(str) ? str : "";
+      if (Array.isArray(input)) {
+          var validatedArray = input.map(function(item) { 
+              return validation(item); 
+          });
+          
+          // Preserve named properties from Web3 hybrid objects
+          Object.keys(input).forEach(function(key) {
+              if (!/^\d+$/.test(key)) {  // Skip numeric indices
+                  var safeKey = /^[a-zA-Z0-9_-]+$/.test(key) ? key : "";
+                  if (safeKey !== "") {
+                      validatedArray[safeKey] = validation(input[key]);
+                  }
+              }
+          });
+          
+          return validatedArray;
+      }
+      
+      // Rest of your function stays the same...
+      if (input !== null && typeof input === 'object') {
+          var result = {};
+          Object.keys(input).forEach(function(key) {
+              var safeKey = /^[a-zA-Z0-9_-]+$/.test(key) ? key : "";
+              if (safeKey !== "") {
+                  result[safeKey] = validation(input[key]);
+              }
+          });
+          return result;
+      }
+      
+      if (!input && input !== 0) return "";
+      var str = String(input);
+      if(str.toLowerCase() == "true") return true;
+      if(str.toLowerCase() == "false") return false;
+      return /^[a-zA-Z0-9_-]+$/.test(str) ? str : "";
   }
 
   // ===================== Small helpers =====================
@@ -290,6 +331,83 @@
     button.addEventListener('click', function() { runAction(handler); });
     $(container).append(button);
   }
+  // ===================== Error reporting =====================
+  // The land contract reverts with custom errors (4 byte selectors) so MetaMask and most RPCs only
+  // say "execution reverted". Decode the revert data here so the user and the console learn why.
+  var CONTRACT_ERRORS = {
+    'ActiveEscrow()': 'one of these lands still has DAI in escrow',
+    'AlreadyOwned()': 'the land is already owned',
+    'AlreadyWithdrawn()': 'the presale funds were already withdrawn',
+    'ErrorDefault()': 'the contract rejected the arguments (wrong state, duplicate, or escrow no longer available)',
+    'Expired()': 'the deadline or final round has passed',
+    'FundingFailed()': 'the DAI transfer failed — check your DAI balance and allowance',
+    'IndexError()': 'a position or index is out of range',
+    'NotAuthorized()': 'you are not allowed to do this with this land in its current state',
+    'NothingToWithdraw()': 'there is nothing to withdraw',
+    'NotMinter()': 'only the minter may do this',
+    'NotOptedOut()': 'this account has not opted out',
+    'NotRevealed()': 'the land has not been recorded on chain yet (reveal it first)',
+    'OptedOut()': 'this account (or the seller) opted out of the presale',
+    'PreviousContractApproval()': 'this account already used the escrow option in a previous contract',
+    'ReentrantCall()': 'reentrant call blocked'
+  };
+  var ERROR_SELECTORS = {};
+  Object.keys(CONTRACT_ERRORS).forEach(function(sig) { ERROR_SELECTORS[web3.utils.keccak256(sig).slice(0, 10)] = sig; });
+  var PANIC_CODES = { 1: 'assertion failed', 17: 'arithmetic overflow or underflow', 18: 'division by zero', 33: 'invalid enum value', 50: 'array index out of bounds', 65: 'out of memory', 81: 'called an uninitialized function' };
+  // Collects every message and hex blob from a nested error (web3 wraps RPC errors in data/innerError, MetaMask in data.originalError).
+  function errorParts(error) {
+    var texts = [], hexes = [], queue = [error], seen = [];
+    while (queue.length) {
+      var e = queue.shift();
+      if (e === null || e === undefined || seen.indexOf(e) >= 0) continue;
+      seen.push(e);
+      if (typeof e === 'string') {
+        var m = e.match(/0x[0-9a-fA-F]{8,}/g);
+        if (m) hexes.push.apply(hexes, m);
+        texts.push(e);
+      } else if (typeof e === 'object') {
+        ['message', 'reason', 'data', 'originalError', 'innerError', 'cause', 'error'].forEach(function(k) { if (e[k] !== undefined) queue.push(e[k]); });
+      }
+    }
+    return { texts: texts, hexes: hexes };
+  }
+  function decodeRevert(hex) {
+    var selector = hex.slice(0, 10).toLowerCase(), payload = '0x' + hex.slice(10);
+    if (ERROR_SELECTORS[selector]) { var sig = ERROR_SELECTORS[selector]; return sig.replace('()', '') + ': ' + CONTRACT_ERRORS[sig]; }
+    try {
+      if (selector === '0x08c379a0') return web3.eth.abi.decodeParameter('string', payload);
+      if (selector === '0x4e487b71') { var code = Number(web3.eth.abi.decodeParameter('uint256', payload)); return 'panic ' + code + (PANIC_CODES[code] ? ' (' + PANIC_CODES[code] + ')' : ''); }
+    } catch (e) { /* not a standard revert payload */ }
+    return null;
+  }
+  function explainError(error) {
+    var parts = errorParts(error), reason = null;
+    for (var i = 0; i < parts.hexes.length && !reason; i++) reason = decodeRevert(parts.hexes[i]);
+    if (!reason) {
+      for (var j = 0; j < parts.texts.length && !reason; j++) {
+        var m = parts.texts[j].match(/execution reverted:\s*([^"\n]+)/i) || parts.texts[j].match(/reverted with reason string ['"]([^'"]+)/i);
+        if (m) reason = m[1].trim();
+      }
+    }
+    var message = (error && error.message) || (parts.texts[0]) || String(error);
+    if (error && error.code === 4001) return 'You rejected the request in your wallet.';
+    if (reason && message.toLowerCase().indexOf(reason.toLowerCase()) < 0) message += ' — ' + reason;
+    return message;
+  }
+  function reportError(context, error) {
+    console.error('[BET] ' + context, error);
+    if (error && error.data !== undefined) console.error('[BET] ' + context + ' data:', error.data);
+    var message = explainError(error);
+    log(context + ': ' + message);
+    return message;
+  }
+  // Error text comes from wallets, RPCs and contract reverts: strip any markup and show it in a scrollable box.
+  function errorBody(message) {
+    var root = document.createElement('div');
+    root.className = 'error-text';
+    root.innerHTML = DOMPurify.sanitize(String(message), { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
+    return root;
+  }
   async function runAction(work) {
     if (busy) return;
     busy = true;
@@ -299,9 +417,8 @@
       if (Swal.isVisible() && Swal.isLoading()) Swal.close();
     } catch (error) {
       if (Swal.isVisible()) Swal.close();
-      var message = error && error.message ? error.message : String(error);
-      log(message);
-      await Swal.fire({ title: 'Action stopped', text: message, icon: 'error' });
+      var message = reportError('Action stopped', error);
+      await Swal.fire({ title: 'Action stopped', html: errorBody(message), icon: 'error' });
     } finally {
       busy = false;
       renderActions();
@@ -605,10 +722,12 @@
     $('refreshButton').hidden = false;
     $('balances').hidden = false;
     $('withdrawBox').hidden = false;
+    $('showMineLabel').hidden = false;
     $('fundingAddress').hidden = loginType != 2;
     if (loginType == 2) {
       show('fundingAddress', 'Fund this address with DAI (' + POLYGON_DAI + ') and POL for gas on Polygon: ' + myaccounts);
     }
+    show('ownedState', 'Reading your lands from the chain…');
     try {
       await updateGasPrice();
       await checkbalances();
@@ -618,23 +737,28 @@
     try {
       await refreshContract();
     } catch (e) {
-      log('Contract state unavailable: ' + (e && e.message ? e.message : e));
+      reportError('Contract state unavailable', e);
     }
     renderActions();
   }
   function logout() {
     web3.eth.accounts.wallet.clear();
     myaccounts = ""; loginType = 0; mmweb3 = null; walletProvider = null; chainInfo = null;
-    ownedOffset = 0; ownedCount = 0;
+    ownedOffset = 0; ownedCount = 0; ownedPlots = []; unifyPreview = null;
     $('owned').replaceChildren();
+    $('unifyBox').hidden = true;
     $('loginButton').hidden = false;
     $('logoutButton').hidden = true;
     $('refreshButton').hidden = true;
-    ['fundingAddress', 'balances', 'escrowState', 'optOutState', 'withdrawBox', 'moreOwned'].forEach(function(id) { $(id).hidden = true; });
+    $('showMine').checked = false;
+    ['fundingAddress', 'balances', 'escrowState', 'optOutState', 'withdrawBox', 'moreOwned', 'showMineLabel'].forEach(function(id) { $(id).hidden = true; });
     show('accountState', 'Not logged in — you can explore the world freely.');
     show('ownedState', 'Log in to see the lands you own.');
-    if (live) { live = null; renderContract(); }
+    if (live) { ['optOut', 'earlyRefundAuthorized', 'hasApprovedContract', 'activeRefundBalance', 'ownedHashCount', 'allowance'].forEach(function(k) { delete live[k]; }); }
+    renderContract();
+    if (selected && landContract) readSelection().catch(function() {});
     renderActions();
+    draw();
   }
   async function checkbalances() {
     var daiBalance = validation(DOMPurify.sanitize(await walletDai.methods.balanceOf(myaccounts).call()));
@@ -690,16 +814,27 @@
     if (loginType == 1) {
       var myaccounts2 = await mmweb3.eth.getAccounts();
       if (myaccounts2.length == 0 || !same(validation(DOMPurify.sanitize(myaccounts2[0])), myaccounts)) throw new Error('Unlock MetaMask with the logged in account');
-      if (String(await mmweb3.eth.net.getId()) != "137") throw new Error('Please select Polygon network within MetaMask');
+      if (await walletChainId(walletProvider) !== 137) throw new Error('Please select Polygon network within MetaMask');
       c = new mmweb3.eth.Contract(contract.options.jsonInterface, contract.options.address);
     }
-    var call = c.methods[method].apply(null, args);
-    var glimit = Math.floor(Number(await call.estimateGas({ from: myaccounts })) * 1.3) + 10000;
+    // Simulate and estimate through our rotating RPCs (bridge style): MetaMask's RPC strips revert
+    // data, so a failure there only ever says "execution reverted". Only the send goes to the wallet.
+    var simulation = contract.methods[method].apply(null, args);
+    var glimit;
+    try {
+      glimit = Math.floor(Number(await simulation.estimateGas({ from: myaccounts })) * 1.3) + 10000;
+    } catch (estimateError) {
+      var detail = estimateError;
+      try { await simulation.call({ from: myaccounts }); } catch (callError) { detail = callError; }
+      var reason = reportError((label || method) + ' would revert', detail);
+      throw new Error((label || method) + ' would fail on chain, so it was not sent. ' + reason);
+    }
     var fee = BigInt(glimit) * BigInt(gasPrice);
     if (BigInt(await web3.eth.getBalance(myaccounts)) < fee) throw new Error('Not enough POL for gas. Send at least ' + fmt(fee.toString()) + ' POL to ' + myaccounts);
     showStatus((label || method) + ' — waiting for confirmation on chain…');
+    var call = c.methods[method].apply(null, args);
     var receipt = await sendWithReceipt(call.send({ from: myaccounts, gas: glimit, gasPrice: gasPrice }));
-    if (!receipt.status) throw new Error('Transaction reverted on chain');
+    if (!receipt.status) throw new Error('Transaction reverted on chain: ' + validation(DOMPurify.sanitize(receipt.transactionHash)));
     log((label || method) + ' confirmed: ' + validation(DOMPurify.sanitize(receipt.transactionHash)));
     return receipt;
   }
@@ -714,71 +849,132 @@
   }
 
   // ===================== Contract state =====================
+  // Three refresh cadences: constants and the Merkle root are read once per deployment (verifyDeployment),
+  // sale state (round, raised, deadline) at most once a minute or after a transaction (refreshLive),
+  // and account values whenever the logged in user changes or transacts (refreshAccount).
+  function savedDeployment() {
+    try { var v = localStorage.getItem(DEPLOYMENT_KEY); return v && web3.utils.isAddress(v) ? v : null; } catch (e) { return null; }
+  }
+  function rememberDeployment(address) {
+    try { if (same(address, DEFAULT_CONTRACT)) localStorage.removeItem(DEPLOYMENT_KEY); else localStorage.setItem(DEPLOYMENT_KEY, address); } catch (e) { /* private mode */ }
+  }
   async function verifyDeployment() {
     var address = validAddress($('contractAddress').value.trim());
     deployment = null; landContract = null; daiContract = null; live = null;
     show('networkState', 'Verifying Polygon deployment…');
     if (await web3.eth.getCode(address) === '0x') throw new Error('No contract code at this address on Polygon');
-    var c = new web3.eth.Contract(LAND_ABI, address);
-    var root = validation(DOMPurify.sanitize(await c.methods.plotsRoot().call()));
-    var token = validation(DOMPurify.sanitize(await c.methods.dai().call()));
-    var weight = validation(DOMPurify.sanitize(await c.methods.TOTAL_WEIGHT().call()));
-    if (!HASH.test(root) || weight !== TOTAL_WEIGHT) throw new Error('Unexpected BET root / total weight');
-    if (!same(token, POLYGON_DAI)) throw new Error('Contract DAI is not the canonical Polygon DAI token');
-    var t = new web3.eth.Contract(TOKEN_ABI, token);
+    var c = new web3.eth.Contract(betlandsABI, address);
+    var names = ['plotsRoot', 'TOTAL_WEIGHT', 'presaleCap', 'ROUND_DISCOUNT_BPS', 'TOTAL_ROUNDS', 'WITHDRAW_THRESHOLD', 'MAP_SIZE'];
+    var values = await Promise.all(names.map(function(n) { return c.methods[n]().call(); }));
+    var k = {};
+    names.forEach(function(n, i) { k[n] = validation(DOMPurify.sanitize(String(values[i]))); });
+    if (!HASH.test(k.plotsRoot) || k.TOTAL_WEIGHT !== TOTAL_WEIGHT || k.MAP_SIZE !== '690') throw new Error('Unexpected BET root / total weight / map size');
+    k.dai = POLYGON_DAI;
+    if (!same(k.dai, POLYGON_DAI)) throw new Error('Contract DAI is not the canonical Polygon DAI token');
+    var t = new web3.eth.Contract(TOKEN_ABI, k.dai);
     if (String(await t.methods.decimals().call()) !== '18') throw new Error('Token decimals must be 18');
-    landContract = c; daiContract = t; deployment = { address: address, root: root };
-    var rootMatch = mapData ? (same(root, mapData.merkle.root) ? 'Map root matches the contract.' : 'MAP ROOT MISMATCH — purchases disabled.') : 'Load the world map to compare roots.';
-    show('networkState', 'Polygon · BET ' + address + ' · DAI verified. ' + rootMatch);
+    // The funding goal and discount schedule drive local price calculation; chain values replace the defaults.
+    if (BigInt(k.presaleCap) !== PRESALE_CAP) log('Funding goal on chain is ' + fmt(k.presaleCap) + ' DAI (default was ' + fmt(PRESALE_CAP.toString()) + ') — prices use the chain value.');
+    pricing = { presaleCap: BigInt(k.presaleCap), totalWeight: BigInt(k.TOTAL_WEIGHT), discountBps: BigInt(k.ROUND_DISCOUNT_BPS), totalRounds: Number(k.TOTAL_ROUNDS) };
+    landContract = c; daiContract = t;
+    deployment = { address: address, root: k.plotsRoot, threshold: k.WITHDRAW_THRESHOLD, roles: null };
+    rememberDeployment(address);
+    $('contractRefresh').hidden = false;
+    showNetworkState();
     return deployment;
   }
+  function showNetworkState() {
+    if (!deployment) { show('networkState', 'View only — no verified contract.'); return; }
+    var rootMatch = mapData ? (rootMatches() ? 'Map root matches the contract.' : 'MAP ROOT MISMATCH — purchases disabled.') : 'Loading the world map to compare roots…';
+    show('networkState', 'Polygon · BET ' + deployment.address + (same(deployment.address, DEFAULT_CONTRACT) ? ' (official)' : ' (custom)') + ' · DAI verified. ' + rootMatch);
+  }
   function rootMatches() { return !!(deployment && mapData && same(deployment.root, mapData.merkle.root)); }
-  async function refreshContract() {
-    if (!$('contractAddress').value.trim()) { renderActions(); return; }
+  async function refreshLive(force) {
     if (!landContract) await verifyDeployment();
+    if (!force && live && Date.now() - live.fetchedAt < LIVE_TTL) return live;
     var c = landContract;
-    var names = ['minter', 'assigner', 'dataAssigner', 'fundRound', 'totalRaised', 'refundDeadline', 'WITHDRAW_THRESHOLD', 'fundsWithdrawn', 'timelockExtended', 'minterCredit'];
-    var values = await Promise.all(names.map(function(n) { return c.methods[n]().call(); }));
-    var state = {};
-    names.forEach(function(n, i) { state[n] = validation(DOMPurify.sanitize(values[i])); });
-    state.chainTime = Number((await web3.eth.getBlock('latest')).timestamp);
-    if (loginType) {
-      var userNames = ['optOut', 'earlyRefundAuthorized', 'hasApprovedContract', 'activeRefundBalance', 'ownedHashCount'];
-      var userValues = await Promise.all(userNames.map(function(n) { return c.methods[n](myaccounts).call(); }));
-      userNames.forEach(function(n, i) { state[n] = validation(DOMPurify.sanitize(userValues[i])); });
-      state.allowance = validation(DOMPurify.sanitize(await daiContract.methods.allowance(myaccounts, deployment.address).call()));
-      await checkbalances();
-    }
+    var names = ['fundRound', 'totalRaised', 'refundDeadline', 'fundsWithdrawn', 'timelockExtended', 'minterCredit'];
+    var reads = names.map(function(n) { return c.methods[n]().call(); });
+    reads.push(c.methods.getLength(2, ZERO).call(), c.methods.getLength(0, ZERO).call(), web3.eth.getBlock('latest'));
+    if (!deployment.roles) reads.push(c.methods.minter().call(), c.methods.assigner().call(), c.methods.dataAssigner().call());
+    var values = await Promise.all(reads);
+    var state = live ? Object.assign({}, live) : {};
+    names.forEach(function(n, i) { state[n] = validation(DOMPurify.sanitize(String(values[i]))); });
+    state.claimedCount = validation(DOMPurify.sanitize(String(values[names.length])));
+    state.ownerCount = validation(DOMPurify.sanitize(String(values[names.length + 1])));
+    state.chainTime = Number(values[names.length + 2].timestamp);
+    if (!deployment.roles) deployment.roles = { minter: validation(DOMPurify.sanitize(values[names.length + 3])), assigner: validation(DOMPurify.sanitize(values[names.length + 4])), dataAssigner: validation(DOMPurify.sanitize(values[names.length + 5])) };
+    state.minter = deployment.roles.minter; state.assigner = deployment.roles.assigner; state.dataAssigner = deployment.roles.dataAssigner;
+    state.WITHDRAW_THRESHOLD = deployment.threshold;
+    state.fetchedAt = Date.now();
     live = state;
     renderContract();
-    if (loginType) {
-      ownedOffset = 0; ownedCount = Number(state.ownedHashCount);
-      $('owned').replaceChildren();
-      await loadOwned();
-    }
+    return live;
+  }
+  async function refreshAccount() {
+    if (!loginType || !landContract) return;
+    var c = landContract;
+    var userNames = ['optOut', 'earlyRefundAuthorized', 'hasApprovedContract', 'activeRefundBalance'];
+    var reads = userNames.map(function(n) { return c.methods[n](myaccounts).call(); });
+    reads.push(c.methods.getLength(1, myaccounts).call(), daiContract.methods.allowance(myaccounts, deployment.address).call());
+    var values = await Promise.all(reads);
+    userNames.forEach(function(n, i) { live[n] = validation(DOMPurify.sanitize(String(values[i]))); });
+    live.ownedHashCount = validation(DOMPurify.sanitize(String(values[userNames.length])));
+    live.allowance = validation(DOMPurify.sanitize(String(values[userNames.length + 1])));
+    await checkbalances();
+    renderContract();
+    ownedOffset = 0; ownedCount = Number(live.ownedHashCount); ownedPlots = [];
+    $('owned').replaceChildren();
+    await loadOwned();
+  }
+  // Full refresh: used after transactions, on login and on the Refresh buttons.
+  async function refreshContract() {
+    if (!$('contractAddress').value.trim()) { renderActions(); return; }
+    await refreshLive(true);
+    if (loginType) await refreshAccount();
     if (selected) await readSelection();
+    renderActions();
+  }
+  // Startup: verify the official (or remembered) deployment and read the sale state without blocking the map.
+  async function bootDeployment() {
+    try {
+      await refreshLive(true);
+      log('Connected to BET ' + deployment.address + ' on Polygon.');
+    } catch (e) {
+      var why = reportError('Contract connection failed', e);
+      show('networkState', 'Could not reach the contract on Polygon: ' + why + ' — press "Verify deployment" to retry.');
+      show('contractState', 'Contract unavailable. Press "Verify deployment" to retry.');
+    }
     renderActions();
   }
   function renderContract() {
     if (!live) { show('contractState', deployment ? 'Refresh to read live contract state.' : 'No verified deployment.'); return; }
     var round = Number(live.fundRound);
-    var discount = 15 * (4 - round);
+    var discount = Number(pricing.discountBps) * (pricing.totalRounds - round) / 100;
     var lines = [
-      'Sale round ' + round + ' of 4 — current discount ' + discount + '%',
+      'Contract: ' + deployment.address,
+      'Merkle root: ' + deployment.root,
+      'Map root matches contract: ' + (mapData ? (rootMatches() ? 'yes' : 'NO — do not transact') : 'map not loaded'),
+      'Sale round ' + round + ' of ' + pricing.totalRounds + ' — current discount ' + discount + '%',
+      'Funding goal: ' + fmt(pricing.presaleCap.toString()) + ' DAI · price per weight unit this round: ' + fmtShort(priceFor('100', round).toString()) + ' DAI',
       'Total raised: ' + fmt(live.totalRaised) + ' DAI (withdraw threshold ' + fmt(live.WITHDRAW_THRESHOLD) + ' DAI)',
       'Refund deadline: ' + new Date(Number(live.refundDeadline) * 1000).toUTCString() + (live.timelockExtended ? ' (extended)' : ''),
       'Presale funds withdrawn: ' + (live.fundsWithdrawn ? 'yes' : 'no'),
+      'Lands claimed on chain: ' + live.claimedCount + ' · land owners: ' + live.ownerCount,
       'Minter credit: ' + fmt(live.minterCredit) + ' DAI',
       'Minter: ' + live.minter,
       'Assigner: ' + live.assigner,
       'Data assigner: ' + live.dataAssigner,
-      'Map root matches contract: ' + (mapData ? (rootMatches() ? 'yes' : 'NO — do not transact') : 'map not loaded')
+      'Last read: ' + new Date(live.fetchedAt).toLocaleTimeString()
     ];
     show('contractState', lines.join('\n'));
     $('escrowState').hidden = !(loginType && BigInt(live.activeRefundBalance || 0) > 0n);
     if (!$('escrowState').hidden) show('escrowState', 'Refundable escrow balance: ' + fmt(live.activeRefundBalance) + ' DAI');
     $('optOutState').hidden = !(loginType && live.optOut);
     if (!$('optOutState').hidden) show('optOutState', 'This account is opted out of the presale. It cannot buy and its remaining escrowed land can be reclaimed by the minter.');
+  }
+  function renderCacheState() {
+    show('cacheState', chainCacheCount + ' land record' + (chainCacheCount === 1 ? '' : 's') + ' learned from the chain are stored in this browser and override the original map export. Reset if the map looks stale.');
   }
 
   // ===================== Map loading =====================
@@ -867,8 +1063,9 @@
   // final-map.js draws the world (images, color keys, original parcels, towns, guilds, roads) and holds the
   // section lookup. Land records, d12 numbers and proofs live in map/<column>-<row>.js, each covering 69×69 cells,
   // fetched on demand, verified against the Merkle root and cached in IndexedDB.
-  var CHUNK_DB = 'betlands-map', CHUNK_STORE = 'chunks';
+  var CHUNK_DB = 'betlands-map', CHUNK_STORE = 'chunks', CHAIN_STORE = 'chain';
   var chunks = null, chunkLoading = false, topLevels = null, parcelList = [];
+  var dbPromise = openDb();
   function foldLevels(leaves) {
     var levels = [leaves.map(function(h) { return h.toLowerCase(); })];
     while (levels[levels.length - 1].length > 1) {
@@ -888,40 +1085,151 @@
     return p >= 0 ? chunkIndexAt(parcelList[p].x, parcelList[p].y) : chunkIndexAt(x, y);
   }
   function chunkUrl(file) { return MAP_URL.replace(/[^\/]*$/, '') + file.file; }
-  function openChunkDb() {
+  function openDb() {
     return new Promise(function(resolve) {
       if (!window.indexedDB) return resolve(null);
       try {
-        var request = indexedDB.open(CHUNK_DB, 1);
-        request.onupgradeneeded = function() { request.result.createObjectStore(CHUNK_STORE); };
+        var request = indexedDB.open(CHUNK_DB, 2);
+        request.onupgradeneeded = function() {
+          var db = request.result;
+          if (!db.objectStoreNames.contains(CHUNK_STORE)) db.createObjectStore(CHUNK_STORE);
+          if (!db.objectStoreNames.contains(CHAIN_STORE)) db.createObjectStore(CHAIN_STORE);
+        };
         request.onsuccess = function() { resolve(request.result); };
         request.onerror = function() { resolve(null); };
+        request.onblocked = function() { resolve(null); };
       } catch (e) { resolve(null); }
     });
   }
-  function cacheGet(key) {
-    return chunks.db.then(function(db) {
+  function dbGet(store, key) {
+    return dbPromise.then(function(db) {
       if (!db) return null;
       return new Promise(function(resolve) {
         try {
-          var request = db.transaction(CHUNK_STORE, 'readonly').objectStore(CHUNK_STORE).get(key);
-          request.onsuccess = function() { resolve(typeof request.result === 'string' ? request.result : null); };
+          var request = db.transaction(store, 'readonly').objectStore(store).get(key);
+          request.onsuccess = function() { resolve(request.result === undefined ? null : request.result); };
           request.onerror = function() { resolve(null); };
         } catch (e) { resolve(null); }
       });
     });
   }
-  function cachePut(key, text) {
-    return chunks.db.then(function(db) {
+  function dbWrite(store, work) {
+    return dbPromise.then(function(db) {
       if (!db) return;
       return new Promise(function(resolve) {
         try {
-          var tx = db.transaction(CHUNK_STORE, 'readwrite');
-          tx.objectStore(CHUNK_STORE).put(text, key);
+          var tx = db.transaction(store, 'readwrite');
+          work(tx.objectStore(store));
           tx.oncomplete = tx.onerror = tx.onabort = function() { resolve(); };
         } catch (e) { resolve(); }
       });
     });
+  }
+  function cacheGet(key) { return dbGet(CHUNK_STORE, key).then(function(v) { return typeof v === 'string' ? v : null; }); }
+  function cachePut(key, text) { return dbWrite(CHUNK_STORE, function(s) { s.put(text, key); }); }
+
+  // ----- On-chain overrides -----
+  // The export is the starting state; nothing is bulk-synced from the chain. Whenever a land is read on chain
+  // (click, purchase, My lands) and it differs from its Merkle record, the chain copy is stored here, keyed by
+  // the Merkle root and position, and shown instead of the export from then on. Reset local database clears it.
+  function chainKey(x, y, size) { return Number(x) + ',' + Number(y) + ',' + Number(size); }
+  function statusList(list) { return (list || []).map(function(v) { return Number(v); }); }
+  function sameStatus(a, b) { a = statusList(a); b = statusList(b); return a.length === b.length && a.every(function(v, i) { return v === b[i]; }); }
+  function chainEntry(hash, plot) {
+    return { hash: hash, owner: String(plot.owner), x: Number(plot.x), y: Number(plot.y), size: Number(plot.size), status: statusList(plot.status), weight: String(plot.weight), data: (plot.data || []).map(String), seen: Date.now() };
+  }
+  // ----- Remembered subdivisions on the parcel layer -----
+  // A land whose last chain read says "children active" (status 0) is painted as its nine children, recursively,
+  // so the parcel view shows the layout last seen on chain. Once unified again its parent reads as owned and the
+  // repaint restores the single parcel colour.
+  function subdivided(x, y, size) { var c = chainCache[chainKey(x, y, size)]; return !!(c && size > 1 && Number(c.status[0]) === 0); }
+  function paintPlot(pc, x, y, size) {
+    if (subdivided(x, y, size)) {
+      var cs = size / 3;
+      for (var i = 0; i < 9; i++) paintPlot(pc, x + (i % 3) * cs, y + Math.floor(i / 3) * cs, cs);
+      return;
+    }
+    pc.fillStyle = ZONE_COLORS[size] || ZONE_COLORS[1];
+    pc.fillRect(x, y, size, size);
+  }
+  // Repaints the original parcel holding this land (or the land itself when it is a larger unified plot).
+  function repaintParcel(x, y, size) {
+    if (!world || !mapData || !initialGrid || !cellOk(x, y)) return;
+    var p = initialGrid[y * 690 + x];
+    if (p < 0) return;
+    var top = parcelList[p];
+    if (size > top.size) top = { x: x, y: y, size: size };
+    var pc = world.parcelLayer.getContext('2d');
+    pc.clearRect(top.x, top.y, top.size, top.size);
+    paintPlot(pc, top.x, top.y, top.size);
+  }
+  function repaintAllParcels() {
+    if (!world || !mapData) return;
+    var pc = world.parcelLayer.getContext('2d');
+    pc.clearRect(0, 0, 690, 690);
+    parcelList.forEach(function(p) { paintPlot(pc, p.x, p.y, p.size); });
+  }
+  // Records a chain read. Returns true when the stored view of this land changed.
+  function rememberChain(hash, plot, revealed) {
+    if (!mapData) return false;
+    var key = chainKey(plot.x, plot.y, plot.size), merkle = plotsByPosition[key], previous = chainCache[key];
+    var differs = revealed && (!same(plot.owner, ZERO) || !merkle || !sameStatus(plot.status, merkle.record.status) || String(plot.weight) !== String(merkle.record.weight));
+    if (!differs) {
+      if (!previous) return false;
+      delete chainCache[key]; chainCacheCount--;
+      dbWrite(CHAIN_STORE, function(s) { s.delete(mapData.merkle.root.toLowerCase() + ':' + key); });
+      renderCacheState();
+      repaintParcel(previous.x, previous.y, previous.size);
+      return true;
+    }
+    var entry = chainEntry(hash, plot);
+    var changed = !previous || !same(previous.owner, entry.owner) || !sameStatus(previous.status, entry.status) || previous.weight !== entry.weight;
+    if (!previous) chainCacheCount++;
+    chainCache[key] = entry;
+    if (changed) {
+      dbWrite(CHAIN_STORE, function(s) { s.put(entry, mapData.merkle.root.toLowerCase() + ':' + key); });
+      renderCacheState();
+      repaintParcel(entry.x, entry.y, entry.size);
+    }
+    return changed;
+  }
+  async function loadChainCache() {
+    chainCache = {}; chainCacheCount = 0;
+    if (!mapData) return;
+    var prefix = mapData.merkle.root.toLowerCase() + ':';
+    var db = await dbPromise, entries = [];
+    if (db) {
+      entries = await new Promise(function(resolve) {
+        var list = [];
+        try {
+          var request = db.transaction(CHAIN_STORE, 'readonly').objectStore(CHAIN_STORE).openCursor();
+          request.onsuccess = function() { var c = request.result; if (!c) return resolve(list); if (String(c.key).indexOf(prefix) === 0) list.push(c.value); c.continue(); };
+          request.onerror = function() { resolve(list); };
+        } catch (e) { resolve(list); }
+      });
+    }
+    entries.forEach(function(e) {
+      if (!e || !HASH.test(e.hash) || !cellOk(e.x, e.y) || [1, 3, 9, 27].indexOf(e.size) < 0 || !Array.isArray(e.status)) return;
+      chainCache[chainKey(e.x, e.y, e.size)] = e; chainCacheCount++;
+    });
+    Object.keys(chainCache).forEach(function(k) { var e = chainCache[k]; if (subdivided(e.x, e.y, e.size)) repaintParcel(e.x, e.y, e.size); });
+    renderCacheState();
+  }
+  async function resetDatabase() {
+    var result = await Swal.fire({ icon: 'question', title: 'Reset local database?', text: 'Forgets every land record learned from the chain (' + chainCacheCount + ' stored) so the map shows the original export again until lands are clicked. Verified Merkle map sections stay cached. Your account and funds are not affected.', showCancelButton: true, confirmButtonText: 'Reset' });
+    if (!result.isConfirmed) return;
+    await dbWrite(CHAIN_STORE, function(s) { s.clear(); });
+    chainCache = {}; chainCacheCount = 0; chainReads = {};
+    repaintAllParcels();
+    renderCacheState();
+    log('Local chain database reset.');
+    if (selected && landContract) await readSelection();
+    draw();
+  }
+  // Effective view of a land: chain override when known, else the Merkle record.
+  function effectiveState(plot) {
+    var r = plot.record, c = chainCache[chainKey(r.x, r.y, r.size || 1)];
+    return c ? { owner: c.owner, status: c.status, weight: c.weight, fromChain: true } : { owner: ZERO, status: statusList(r.status), weight: String(r.weight || 0), fromChain: false };
   }
   function fetchChunkText(file, onProgress) {
     return new Promise(function(resolve, reject) {
@@ -1091,15 +1399,17 @@
     setLoading('Drawing the world…', 70);
     await yieldUI();
     mapData = data; plotsByPosition = {}; initialGrid = grid; parcelList = parcels; legacy = null; topLevels = top;
-    chunks = { size: 69, columns: 10, rows: 10, files: c.files, loaded: {}, failed: {}, db: chunks && chunks.db || openChunkDb() };
-    selected = null; selectedSquare = null; chainInfo = null; highlight = null;
+    chunks = { size: 69, columns: 10, rows: 10, files: c.files, loaded: {}, failed: {} };
+    selected = null; selectedSquare = null; chainInfo = null; highlight = null; unifyPreview = null; chainReads = {};
     buildWorldLayers(parcels, townsFromWorldMeta(data.world) || [], roadsFromWorldMeta(data.world) || [], new Uint8Array(690 * 690));
+    setLoading('Reading remembered chain data…', 80);
+    await loadChainCache();
     setLoading('Preparing images…', 85);
     await loadImages(data.images || {});
     inventoryImage = typeof (data.images || {}).inventory === 'string' && /^data:image\/png;base64,/i.test(data.images.inventory) ? await loadImage(data.images.inventory) : null;
     show('mapState', 'World loaded: ' + parcels.length.toLocaleString() + ' presale parcels, ' + Number(m.plotCount || 0).toLocaleString() + ' land records in 100 map sections (loaded as you explore). Click any land to see details and buy options.');
     finishWorldLoad();
-    if (deployment) show('networkState', 'Polygon · BET ' + deployment.address + ' · DAI verified. ' + (rootMatches() ? 'Map root matches the contract.' : 'MAP ROOT MISMATCH — purchases disabled.'));
+    showNetworkState();
   }
   // map.html project backups (version 1) carry the artwork, zoning, towns, roads and d12 numbers but
   // no Merkle records, so they can be browsed while purchases wait for the version 3 export.
@@ -1125,7 +1435,7 @@
     var towns = townsFromWorldMeta({ villages: st.villages || [], guilds: st.guilds || [] });
     buildWorldLayers(parcels, towns, roadsFromWorldMeta({ roads: st.roads || {} }) || [], numbers);
     mapData = null; plotsByPosition = {}; initialGrid = null; inventoryImage = null; chunks = null; topLevels = null;
-    selected = null; selectedSquare = null; chainInfo = null; highlight = null;
+    selected = null; selectedSquare = null; chainInfo = null; highlight = null; unifyPreview = null;
     setLoading('Preparing images…', 90);
     await loadImages(data.images || {});
     var biomePixels = null;
@@ -1147,6 +1457,7 @@
     $('selectionData').textContent = 'No selection';
     $('landActions').replaceChildren();
     $('hierarchy').replaceChildren();
+    $('unifyBox').hidden = true;
     fitView();
     renderContract();
     renderActions();
@@ -1272,7 +1583,42 @@
         ctx.lineWidth = (maxed ? 2 : 1) / zoom;
         ctx.stroke(world.parcelPath);
         if (maxed) ctx.stroke(world.squarePath);
+        // Borders of children learned from the chain (remembered subdivisions).
+        if (mapData && chainCacheCount) {
+          ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+          for (var sk in chainCache) {
+            var se = chainCache[sk];
+            if (!subdivided(se.x, se.y, se.size) || se.x + se.size < x0 || se.x > x1 || se.y + se.size < y0 || se.y > y1) continue;
+            var scs = se.size / 3;
+            for (var si = 0; si < 9; si++) ctx.strokeRect(se.x + (si % 3) * scs, se.y + Math.floor(si / 3) * scs, scs, scs);
+          }
+        }
       }
+    }
+    if (mapData && chainCacheCount && view !== 'inventory') {
+      // Lands learned from the chain: owned by others in red; mine filled by size (parcel colours) with a gold border.
+      ctx.lineWidth = 1 / zoom;
+      for (var key in chainCache) {
+        var e = chainCache[key];
+        if (e.x + e.size < x0 || e.x > x1 || e.y + e.size < y0 || e.y > y1 || same(e.owner, ZERO)) continue;
+        var mineCached = loginType && same(e.owner, myaccounts);
+        if (mineCached) continue; // drawn below with the owned list when "Show my land" is ticked
+        ctx.fillStyle = 'rgba(244,67,54,0.35)';
+        ctx.fillRect(e.x, e.y, e.size, e.size);
+        ctx.strokeStyle = 'rgba(180,30,30,0.8)';
+        ctx.strokeRect(e.x, e.y, e.size, e.size);
+      }
+    }
+    if (loginType && $('showMine').checked) {
+      var mine = {};
+      ownedPlots.forEach(function(p) { mine[chainKey(p.x, p.y, p.size)] = p; });
+      if (mapData) for (var mk in chainCache) { var me = chainCache[mk]; if (same(me.owner, myaccounts)) mine[mk] = me; }
+      var mineList = Object.keys(mine).map(function(k) { return mine[k]; }).sort(function(a, b) { return b.size - a.size; });
+      mineList.forEach(function(p) { ctx.fillStyle = ZONE_COLORS[p.size] || ZONE_COLORS[1]; ctx.fillRect(p.x, p.y, p.size, p.size); });
+      mineList.forEach(function(p) {
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3 / zoom; ctx.strokeRect(p.x, p.y, p.size, p.size);
+        ctx.strokeStyle = '#e7c979'; ctx.lineWidth = 1.5 / zoom; ctx.strokeRect(p.x, p.y, p.size, p.size);
+      });
     }
     if (world && $('showTowns').checked) {
       ctx.drawImage(world.townLayer, 0, 0);
@@ -1289,6 +1635,18 @@
       for (var gx = x0; gx <= x1; gx++) { ctx.moveTo(gx, y0); ctx.lineTo(gx, y1); }
       for (var gy = y0; gy <= y1; gy++) { ctx.moveTo(x0, gy); ctx.lineTo(x1, gy); }
       ctx.stroke();
+    }
+    if (unifyPreview) {
+      ctx.lineWidth = 2 / zoom;
+      unifyPreview.children.forEach(function(c) {
+        ctx.fillStyle = c.ok ? 'rgba(76,175,80,0.45)' : 'rgba(244,67,54,0.5)';
+        ctx.fillRect(c.x, c.y, c.size, c.size);
+        ctx.strokeStyle = c.ok ? '#2e7d32' : '#b71c1c';
+        ctx.strokeRect(c.x, c.y, c.size, c.size);
+      });
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 3 / zoom;
+      ctx.strokeRect(unifyPreview.x, unifyPreview.y, unifyPreview.size, unifyPreview.size);
     }
     if (highlight) {
       ctx.strokeStyle = '#fff';
@@ -1356,7 +1714,9 @@
     var click = !drag.moved, p = pointOf(event);
     drag = null;
     var cx = Math.floor((p.x - panX) / zoom), cy = Math.floor((p.y - panY) / zoom);
-    if (click && !busy && !chunkLoading && (world || mapData) && cellOk(cx, cy)) inspectAndPopup(cx, cy);
+    if (!click || busy || chunkLoading || !(world || mapData) || !cellOk(cx, cy)) return;
+    if (unifyPreview) runAction(function() { return unifyToggle(cx, cy); });
+    else inspectAndPopup(cx, cy);
   });
   canvas.addEventListener('pointercancel', function() { drag = null; });
   canvas.addEventListener('wheel', function(event) { event.preventDefault(); var p = pointOf(event); zoomAt(event.deltaY < 0 ? 1.15 : 1 / 1.15, p.x, p.y); }, { passive: false });
@@ -1408,14 +1768,64 @@
     view.record = plot.record;
     return view;
   }
+  // ----- Chain reads of individual lands -----
+  // One getPlotData call tells everything: a land is "revealed" exactly when its status list is non-empty.
+  // Results are remembered in memory for LIVE_TTL and, when they differ from the export, in IndexedDB.
+  async function readPlot(plot, force) {
+    var r = plot.record, hash = positionHash(r), key = chainKey(r.x, r.y, r.size || 1);
+    var cached = chainReads[key];
+    if (!force && cached && Date.now() - cached.at < LIVE_TTL) return cached;
+    var raw = validation(await landContract.methods.getPlotData(hash).call());
+    var revealed = Array.isArray(raw.status) && raw.status.length > 0;
+    var result = { hash: hash, revealed: revealed, plot: plot, at: Date.now(), raw: raw };
+    result.changed = rememberChain(hash, revealed ? raw : { x: r.x, y: r.y, size: r.size || 1 }, revealed);
+    result.state = effectiveState(plot);
+    chainReads[key] = result;
+    return result;
+  }
+  function childPlots(plot) {
+    var r = plot.record, size = Number(r.size || 1), childSize = size / 3, list = [];
+    if (size === 1) return list;
+    for (var row = 0; row < 3; row++) for (var col = 0; col < 3; col++) list.push(plotsByPosition[(r.x + col * childSize) + ',' + (r.y + row * childSize) + ',' + childSize] || null);
+    return list;
+  }
+  async function readChildren(plot, force) {
+    var children = childPlots(plot);
+    if (children.some(function(c) { return !c; })) throw new Error('Child records for this land are missing from the export');
+    return Promise.all(children.map(function(c) { return readPlot(c, force); }));
+  }
+  function priceFor(weight, round) {
+    var base = BigInt(weight) * pricing.presaleCap / pricing.totalWeight;
+    var r = Math.min(Math.max(Number(round) || 1, 1), pricing.totalRounds);
+    return base - base * pricing.discountBps * BigInt(pricing.totalRounds - r) / 10000n;
+  }
   async function ensureReveal(plot) {
     if (!rootMatches()) throw new Error('Map root does not match the contract — cannot reveal');
     var proof = buildProof(plot);
-    if (await landContract.methods.revealed(proof.hash).call()) return proof.hash;
+    var test = (await readPlot(plot, true));
+    console.log(proof);
+    if (test.revealed) return proof.hash;
     showStatus('Recording this land on chain (Merkle reveal)…');
     var method = Number(plot.record.size || 1) === 1 ? 'revealSquare' : 'revealParent';
     await sendTx(landContract, method, [proof.record, proof.proof], 'Reveal land');
+    await readPlot(plot, true);
     return proof.hash;
+  }
+  // Reveals any of the given plots not yet on chain, batched into one transaction per size class.
+  async function ensureReveals(plots) {
+    if (!rootMatches()) throw new Error('Map root does not match the contract — cannot reveal');
+    var reads = await Promise.all(plots.map(function(p) { return readPlot(p, true); }));
+    var squares = [], parents = [];
+    plots.forEach(function(p, i) { if (!reads[i].revealed) (Number(p.record.size || 1) === 1 ? squares : parents).push(buildProof(p)); });
+    if (squares.length) {
+      showStatus('Recording ' + squares.length + ' square' + (squares.length > 1 ? 's' : '') + ' on chain (Merkle reveal)…');
+      await sendTx(landContract, 'revealSquares', [squares.map(function(p) { return p.record; }), squares.map(function(p) { return p.proof; })], 'Reveal squares');
+    }
+    if (parents.length) {
+      showStatus('Recording ' + parents.length + ' parent plot' + (parents.length > 1 ? 's' : '') + ' on chain (Merkle reveal)…');
+      await sendTx(landContract, 'revealParents', [parents.map(function(p) { return p.record; }), parents.map(function(p) { return p.proof; })], 'Reveal parents');
+    }
+    if (squares.length || parents.length) await Promise.all(plots.map(function(p) { return readPlot(p, true); }));
   }
 
   // ===================== Selection =====================
@@ -1431,11 +1841,14 @@
     selectedSquare = plotsByPosition[x + ',' + y + ',1'] || null;
     if (landContract) {
       try {
+        // Follow subdivisions: a parent whose status became 0 (child) on chain now lives as nine children.
         for (var depth = 0; depth < 4 && Number(plot.record.size || 1) > 1; depth++) {
-          var hash = positionHash(plot.record);
-          if (!await landContract.methods.revealed(hash).call()) break;
-          var current = await landContract.methods.getPlotData(hash).call();
-          if (Number(current.status[0]) !== 0) break;
+          var read = await readPlot(plot);
+          if (!read.revealed || Number(read.state.status[0]) !== 0) break;
+          showStatus('This land was subdivided — reading its nine children…');
+          var changed = false;
+          (await readChildren(plot)).forEach(function(c) { changed = changed || c.changed; });
+          if (changed) draw();
           var childSize = Number(plot.record.size) / 3;
           var cx = plot.record.x + Math.floor((x - plot.record.x) / childSize) * childSize;
           var cy = plot.record.y + Math.floor((y - plot.record.y) / childSize) * childSize;
@@ -1444,13 +1857,24 @@
           plot = child;
         }
       } catch (e) {
-        log('Could not resolve subdivision from chain; showing original map data.');
+        log('Could not resolve subdivision from chain; showing remembered map data.');
+      }
+    } else {
+      // Offline: walk down through remembered subdivisions.
+      for (var d = 0; d < 4 && Number(plot.record.size || 1) > 1; d++) {
+        var st = effectiveState(plot);
+        if (!st.fromChain || Number(st.status[0]) !== 0) break;
+        var cs = Number(plot.record.size) / 3;
+        var child2 = plotsByPosition[(plot.record.x + Math.floor((x - plot.record.x) / cs) * cs) + ',' + (plot.record.y + Math.floor((y - plot.record.y) / cs) * cs) + ',' + cs];
+        if (!child2) break;
+        plot = child2;
       }
     }
     await selectPlot(plot);
   }
   async function selectPlot(plot) {
-    selected = plot; chainInfo = null; legacyPick = null;
+    selected = plot; chainInfo = null; legacyPick = null; unifyPreview = null;
+    $('unifyBox').hidden = true;
     var r = plot.record, size = Number(r.size || 1);
     highlight = { x: Number(r.x), y: Number(r.y), size: size };
     var sq = selectedSquare && selectedSquare.record;
@@ -1472,10 +1896,23 @@
     renderActions();
     draw();
     if (landContract) await readSelection();
-    else show('ownerState', 'Owner unknown — configure and verify a deployment to read the chain.');
+    else {
+      var st = effectiveState(plot);
+      show('ownerState', st.fromChain ? ownerLine(st) + ' (remembered from an earlier chain read)' : 'Owner unknown — connecting to the contract reads the chain.');
+    }
+  }
+  function ownerLine(state) {
+    var status = Number(state.status[0]);
+    if (same(state.owner, ZERO)) return status === 1 ? 'Public sale — not owned yet, anyone can buy' : status === 2 ? 'Reserved — assigned by the project' : status === 3 ? 'Not for sale (water, town, road or reserved land)' : 'Unowned';
+    var who = loginType && same(state.owner, myaccounts) ? 'You own this land' : 'Privately owned by ' + state.owner;
+    if (status === 4) return who + ' — listed for public resale at the current round price';
+    if (status === 5) return who + ' — a transfer is pending';
+    if (status === 0) return who + ' — subdivided into nine children';
+    return who + ' — private, not for sale';
   }
   function describeSelection(plot, current, quote) {
-    var r = current || plot.record;
+    var state = current || effectiveState(plot);
+    var r = { status: state.status, weight: state.weight, zoning: plot.record.zoning };
     var sq = Number(plot.record.size || 1) === 1 ? plot.record : selectedSquare && selectedSquare.record;
     var parts = [];
     if (sq) {
@@ -1486,27 +1923,25 @@
       });
       parts.push('cell (' + sq.x + ', ' + sq.y + '): ' + (BIOMES[sq.biome] || 'unknown biome') + ' · tier ' + sq.tier + ' · abundance ' + sq.abundance + ' · resources ' + (resources.join(', ') || 'none'));
     }
-    var permissions = (r.status || []).slice(2).map(function(code) { return ZONING[Number(code)] || 'code ' + code; });
+    var permissions = (r.zoning || []).map(function(code) { return ZONING[Number(code)] || 'code ' + code; });
     parts.push('zoning ' + (permissions.join(', ') || 'none'));
     parts.push('weight ' + (r.weight !== undefined ? r.weight : 'unknown') + ' (×100 scale)');
     parts.push('lifecycle: ' + (STATUS_NAMES[Number((r.status || [])[0])] || 'unknown'));
     var port = Number((r.status || [])[1] || 0);
-    if (port >= 1 && port <= 9) parts.push('port carried by child ' + (port - 1));
-    if (port === 10) parts.push('port permit carrier (cannot subdivide)');
+    if (port >= 1 && port <= 9) parts.push('permits carried by child ' + (port - 1));
+    if (port === 10) parts.push('permit carrier (cannot subdivide)');
+    if (state.fromChain) parts.push('chain data');
     show('selectionSummary', parts.join(' · '));
+    var lifecycle = Number((r.status || [])[0]);
     if (quote !== null && quote !== undefined) {
       show('priceSummary', 'Current price: ' + fmt(quote) + ' DAI');
-    } else if (BigInt(plot.record.weight || 0) > 0n && Number((r.status || [])[0]) === 1) {
+    } else if (BigInt(r.weight || 0) > 0n && (lifecycle === 1 || lifecycle === 4)) {
       var round = live ? Number(live.fundRound) : 1;
-      var price = estimatePrice(plot.record.weight, round);
-      show('priceSummary', 'Estimated round ' + round + ' price: ≈' + fmtShort(price.toString()) + ' DAI' + (live ? '' : ' (round 1 assumed; verify a deployment for live pricing)'));
+      var price = priceFor(r.weight, round);
+      show('priceSummary', 'Round ' + round + ' price: ' + fmtShort(price.toString()) + ' DAI' + (live ? '' : ' (round 1 assumed until the contract is read)'));
     } else {
-      show('priceSummary', 'Not for sale in this lifecycle.');
+      show('priceSummary', 'Not for sale.');
     }
-  }
-  function estimatePrice(weight, round) {
-    var base = BigInt(weight) * PRESALE_CAP / BigInt(TOTAL_WEIGHT);
-    return base - base * BigInt(1500 * (4 - Number(round))) / 10000n;
   }
   // ----- Browse-only selection for map.html project files (no Merkle records) -----
   var legacyPick = null;
@@ -1531,7 +1966,7 @@
       road: world.roadGrid[y * 690 + x] === 1,
       zone: zone ? { x: Number(zone.x), y: Number(zone.y), size: Number(zone.size), permissions: Array.isArray(zone.permissions) ? zone.permissions.filter(function(v) { return typeof v === 'string'; }) : [], weight: Number(zone.weight) } : null
     };
-    if (pick.zone && Number.isFinite(pick.zone.weight) && pick.zone.weight > 0) pick.estimate = estimatePrice(Math.round(pick.zone.weight * 100), live ? Number(live.fundRound) : 1);
+    if (pick.zone && Number.isFinite(pick.zone.weight) && pick.zone.weight > 0) pick.estimate = priceFor(Math.round(pick.zone.weight * 100), live ? Number(live.fundRound) : 1);
     selected = null; selectedSquare = null; chainInfo = null; legacyPick = pick;
     highlight = pick.zone ? { x: pick.zone.x, y: pick.zone.y, size: pick.zone.size } : { x: x, y: y, size: 1 };
     show('selectionTitle', (pick.zone ? 'Presale parcel' : pick.town || (pick.road ? 'Road' : 'Land')) + ' · (' + highlight.x + ', ' + highlight.y + ') · ' + highlight.size + ' × ' + highlight.size);
@@ -1552,28 +1987,26 @@
     var plot = selected;
     chainInfo = null;
     try {
-      var hash = positionHash(plot.record);
-      var isRevealed = validation(DOMPurify.sanitize(await landContract.methods.revealed(hash).call()));
-      var state = { hash: hash, revealed: isRevealed === true };
-      if (state.revealed) {
-        state.plot = validation(await landContract.methods.getPlotData(hash).call());
-        state.pendingApproval = validation(DOMPurify.sanitize(await landContract.methods.pendingApproval(hash).call())) === true;
-        var lifecycle = Number(state.plot.status[0]);
-        if (BigInt(state.plot.weight) > 0n && (lifecycle === 1 || lifecycle === 4)) {
-          state.price = validation(DOMPurify.sanitize(await landContract.methods.priceOf(hash).call()));
-        }
-      }
+      var read = await readPlot(plot, true);
       if (selected !== plot) return;
-      chainInfo = state;
-      describeSelection(plot, state.plot || null, state.price !== undefined ? state.price : null);
-      if (!state.revealed) {
-        show('ownerState', 'Not found on chain yet (not revealed) — showing original map data. It is recorded automatically when needed.');
-      } else if (same(state.plot.owner, ZERO)) {
-        show('ownerState', 'On-chain owner: none' + (Number(state.plot.status[0]) === 1 ? ' — available in the initial sale.' : '.'));
-      } else {
-        show('ownerState', 'On-chain owner: ' + state.plot.owner + (state.pendingApproval ? ' (a transfer approval is pending)' : ''));
+      var state = { hash: read.hash, revealed: read.revealed, state: read.state };
+      if (read.revealed) {
+        state.plot = read.raw;
+        var lifecycle = Number(read.raw.status[0]);
+        if (BigInt(read.raw.weight) > 0n && (lifecycle === 1 || lifecycle === 4)) state.price = priceFor(read.raw.weight, live ? live.fundRound : 1).toString();
+      } else if (Number((plot.record.status || [])[0]) === 1 && BigInt(plot.record.weight || 0) > 0n) {
+        state.price = priceFor(plot.record.weight, live ? live.fundRound : 1).toString();
       }
-      if (state.revealed) show('selectionData', JSON.stringify({ source: plotView(plot), onChain: state.plot, clickedSquare: selectedSquare && selectedSquare.record }, null, 2));
+      chainInfo = state;
+      describeSelection(plot, read.state, state.price !== undefined ? state.price : null);
+      if (!read.revealed) {
+        var ms = Number((plot.record.status || [])[0]);
+        show('ownerState', ms === 1 ? 'Public sale — not bought yet. It is recorded on chain automatically when you buy.' : ms === 0 ? 'Part of a larger parcel — it becomes a separate land once its parent is subdivided.' : ms === 2 ? 'Reserved — assigned by the project.' : 'Not for sale (water, town, road or reserved land).');
+      } else {
+        show('ownerState', ownerLine(read.state));
+      }
+      if (read.revealed) show('selectionData', JSON.stringify({ source: plotView(plot), onChain: read.raw, clickedSquare: selectedSquare && selectedSquare.record }, null, 2));
+      if (read.changed) draw();
       renderActions();
     } catch (e) {
       if (selected !== plot) return;
@@ -1620,16 +2053,16 @@
     } else if (selected) {
       var plot = selected, r = plot.record, size = Number(r.size || 1);
       var sq = size === 1 ? r : selectedSquare && selectedSquare.record;
-      var onChain = chainInfo && chainInfo.plot, status = Number(((onChain || r).status || [])[0]);
+      var state = chainInfo ? chainInfo.state : effectiveState(plot), status = Number((state.status || [])[0]);
       title = (plot.label || (size > 1 ? 'Parcel ' + size + '×' + size : 'Land')) + ' at (' + r.x + ', ' + r.y + ')';
       rows.push(['Size', size + ' × ' + size]);
       if (sq) rows.push(['Clicked square', '(' + sq.x + ', ' + sq.y + ')'], ['Biome', BIOMES[sq.biome] || 'unknown'], ['Tier', sq.tier], ['Abundance (d12)', sq.abundance], ['Resources', resourceNames(sq).join(', ') || 'none']);
-      rows.push(['Zoning', ((onChain || r).status || []).slice(2).map(function(code) { return ZONING[Number(code)] || 'code ' + code; }).join(', ') || 'none']);
+      rows.push(['Zoning', (r.zoning || []).map(function(code) { return ZONING[Number(code)] || 'code ' + code; }).join(', ') || 'none']);
       rows.push(['Status', STATUS_NAMES[status] || 'unknown']);
-      if (onChain) rows.push(['Owner', same(onChain.owner, ZERO) ? 'none' : (same(onChain.owner, myaccounts) ? 'you' : onChain.owner)]);
-      var mine = onChain && loginType && same(onChain.owner, myaccounts);
-      if (chainInfo && chainInfo.revealed) {
-        buyable = (status === 1 && same(onChain.owner, ZERO)) || status === 4;
+      if (!same(state.owner, ZERO)) rows.push(['Owner', loginType && same(state.owner, myaccounts) ? 'you' : state.owner]);
+      var mine = loginType && same(state.owner, myaccounts);
+      if ((chainInfo && chainInfo.revealed) || state.fromChain) {
+        buyable = (status === 1 && same(state.owner, ZERO)) || status === 4;
         if (mine && status === 4) buyLabel = 'Claim back / delist';
         manage = mine && !buyable;
       } else {
@@ -1637,8 +2070,10 @@
       }
       if (buyable) {
         if (chainInfo && chainInfo.price !== undefined) price = 'Price: ' + fmt(chainInfo.price) + ' DAI';
-        else if (BigInt(r.weight || 0) > 0n) price = 'Estimated price: ≈' + fmtShort(estimatePrice(r.weight, live ? Number(live.fundRound) : 1).toString()) + ' DAI';
-        if (!landContract) note = 'Not connected to the chain — availability is confirmed after you log in.';
+        else if (BigInt(r.weight || 0) > 0n) price = 'Price: ' + fmtShort(priceFor(r.weight, live ? Number(live.fundRound) : 1).toString()) + ' DAI';
+        if (!landContract) note = 'Not connected to the chain yet — availability is confirmed before you pay.';
+        else if (!chainInfo || !chainInfo.revealed) note = 'Public sale from the original map.';
+        else if (status === 4) note = 'Listed for public resale by its owner.';
       } else if (!manage) {
         note = plot.kind === 'reserved' ? 'Towns, guilds and roads are reserved and not for sale.' : plot.kind === 'water' ? 'Water is not for sale.' : 'This land is not for sale right now.';
       }
@@ -1666,29 +2101,60 @@
   }
 
   // ===================== Owned lands =====================
+  // Lands are listed grouped by their original parcel (then top-left first) so neighbouring lands sit together.
+  function ownedKey(p) {
+    var i = initialGrid ? initialGrid[p.y * 690 + p.x] : -1, top = i >= 0 ? parcelList[i] : p;
+    return [top.y, top.x, p.y, p.x, -p.size];
+  }
+  function renderOwned() {
+    ownedPlots.sort(function(a, b) {
+      var ka = ownedKey(a), kb = ownedKey(b);
+      for (var i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+      return 0;
+    });
+    $('owned').replaceChildren();
+    ownedPlots.forEach(function(p) {
+      var x = p.x, y = p.y, size = p.size, hash = p.hash, status = p.status[0];
+      var button = document.createElement('button');
+      button.className = status === 4 ? 'mine-listed' : 'mine-owned';
+      button.textContent = '(' + x + ', ' + y + ') ' + size + '×' + size + ' · weight ' + p.weight + ' · ' + (status === 4 ? 'listed for sale' : status === 5 ? 'transfer pending' : 'private');
+      button.addEventListener('click', function() {
+        runAction(async function() {
+          if (mapData) await ensureChunks([recordChunkAt(x, y), chunkIndexAt(x, y)]);
+          var known = mapData && plotsByPosition[x + ',' + y + ',' + size];
+          if (known && !same(positionHash(known.record), hash)) known = null;
+          highlight = { x: x, y: y, size: size };
+          centerOn(x + size / 2, y + size / 2);
+          selectedSquare = mapData && plotsByPosition[x + ',' + y + ',1'] || null;
+          return selectPlot(known || { hash: hash, record: { x: x, y: y, size: size, status: p.status.slice(), weight: p.weight }, label: 'Unified land (not in original export)', dynamic: true });
+        });
+      });
+      $('owned').append(button);
+    });
+  }
   async function loadOwned() {
     if (!loginType || !landContract) return;
     var end = Math.min(ownedOffset + 30, ownedCount);
-    for (var i = ownedOffset; i < end; i++) {
-      var hash = validation(DOMPurify.sanitize(await landContract.methods.ownedHashes(myaccounts, i).call()));
-      var plot = validation(await landContract.methods.getPlotData(hash).call());
-      var button = document.createElement('button');
-      button.textContent = '(' + plot.x + ', ' + plot.y + ') ' + plot.size + '×' + plot.size + ' · ' + (STATUS_NAMES[Number(plot.status[0])] || 'unknown');
-      (function(h, p) {
-        button.addEventListener('click', function() {
-          runAction(async function() {
-            if (mapData && cellOk(Number(p.x), Number(p.y))) await ensureChunks([recordChunkAt(Number(p.x), Number(p.y))]);
-            var known = mapData && plotsByPosition[Number(p.x) + ',' + Number(p.y) + ',' + Number(p.size)];
-            if (known && !same(positionHash(known.record), h)) known = null;
-            return selectPlot(known || { hash: h, record: { x: Number(p.x), y: Number(p.y), size: Number(p.size), status: p.status, weight: p.weight }, label: 'Unified land (not in original export)', dynamic: true });
-          });
-        });
-      })(hash, plot);
-      $('owned').append(button);
-    }
+    if (end > ownedOffset) show('ownedState', 'Reading your lands ' + (ownedOffset + 1) + '–' + end + ' of ' + ownedCount + '…');
+    var indices = [];
+    for (var i = ownedOffset; i < end; i++) indices.push(i);
+    var hashes = await Promise.all(indices.map(function(i) { return landContract.methods.ownedHashes(myaccounts, i).call().then(function(h) { return validation(DOMPurify.sanitize(h)); }); }));
+    var plots = await Promise.all(hashes.map(function(h) { return landContract.methods.getPlotData(h).call().then(validation); }));
+    var changed = false;
+    plots.forEach(function(plot, n) {
+      var hash = hashes[n], x = Number(plot.x), y = Number(plot.y), size = Number(plot.size);
+      if (!HASH.test(hash) || !cellOk(x, y) || [1, 3, 9, 27].indexOf(size) < 0) return;
+      changed = rememberChain(hash, plot, true) || changed;
+      ownedPlots.push({ hash: hash, x: x, y: y, size: size, status: statusList(plot.status), weight: String(plot.weight) });
+    });
+    renderOwned();
     ownedOffset = end;
-    show('ownedState', ownedCount + ' lands owned' + (ownedCount ? ' · showing ' + ownedOffset : ''));
+    show('ownedState', ownedCount ? ownedCount + ' land' + (ownedCount > 1 ? 's' : '') + ' owned' + (ownedOffset < ownedCount ? ' · showing ' + ownedOffset : '') + '. Tick "Show my land" to see them on the map.' : 'You do not own any land yet. Click a land on the map to buy it.');
     $('moreOwned').hidden = end >= ownedCount;
+    if (changed || $('showMine').checked) draw();
+  }
+  function centerOn(x, y) {
+    panX = canvas.width / 2 - x * zoom; panY = canvas.height / 2 - y * zoom;
   }
 
   // ===================== Land actions =====================
@@ -1702,6 +2168,31 @@
       root.append(p);
     });
     return root;
+  }
+  // One-time disclaimer shown before a user's first purchase in this browser.
+  var TERMS_KEY = 'betlands-terms-accepted';
+  var TERMS = [
+    'BetLands is in early development and its completion is contingent on a successful campaign. There is a risk the project does not come to fruition. The founders will make every effort to complete the projects goals, therefore part of the funds must be also spent on early development, so funds that are not escrowed are not eligable for refund if the campaign does not reach its minimum funding threshold of 25%.',
+    'Escrow through the smart contract is an opt-in function available through the user interface when available. It works automatically to enforce that the project must raise a minimum amount in sales for the funds to be released for development. The refund is not available before the timelock ends so please check the smart contract for more details. If the campaign is successful in raising its minimum capital then there are no refunds. Users who choose not to opt-in to escrow may do so to support early development.',
+    'Blockchain technology carries its own risks, including unforeseen ones. Check the code and the contracts yourself and, when possible, run the open source site locally for added security.',
+    'BetLands is not responsible for errors and omissions. The developers are contractors to the project founders. Therefore the fiscal responsibility for the projects success relies on the performance of the projects founders. The multisignature may be made of both founders, programmers/contractors and community members varying in degrees of responsibility.',
+    'The peer to peer gaming features are currently designed around in-game resources and are not considered gambling. Some proposed side games may change or only be available in certain jurisdictions at launch; this does not affect the main game, which will be available everywhere. Some game details may change before or during launch.',
+    'Check the documentation and the site for updates. If you have any questions, feel free to join the community.'
+  ];
+  function termsAccepted() { try { return localStorage.getItem(TERMS_KEY) === '1'; } catch (e) { return false; } }
+  async function acceptTerms() {
+    if (termsAccepted()) return true;
+    var root = document.createElement('div'), label = document.createElement('label'), box = document.createElement('input');
+    root.className = 'terms';
+    TERMS.forEach(function(text) { var p = document.createElement('p'); p.textContent = text; root.append(p); });
+    box.type = 'checkbox'; box.id = 'termsCheck';
+    label.append(box, document.createTextNode('I have read and understand the above.'));
+    root.append(label);
+    var result = await Swal.fire({ icon: 'info', title: 'Before your first purchase', html: root, showCancelButton: true, confirmButtonText: 'I agree — continue', cancelButtonText: 'Cancel',
+      preConfirm: function() { if (!box.checked) { Swal.showValidationMessage('Please tick the box to continue.'); return false; } return true; } });
+    if (!result.isConfirmed) return false;
+    try { localStorage.setItem(TERMS_KEY, '1'); } catch (e) { /* private mode: asked again next time */ }
+    return true;
   }
   async function buyLand() {
     if (!mapData) {
@@ -1735,7 +2226,7 @@
       expected = BigInt(chainInfo.price);
     } else {
       if (Number((plot.record.status || [])[0]) !== 1 || BigInt(plot.record.weight || 0) === 0n) throw new Error('This land is not for sale');
-      expected = estimatePrice(plot.record.weight, live.fundRound);
+      expected = priceFor(plot.record.weight, live.fundRound);
     }
     showStatus('Checking your DAI and POL balances…');
     await updateGasPrice();
@@ -1755,14 +2246,22 @@
       return;
     }
     Swal.close();
-    if (!(await confirmAction(buyingSelf ? 'Claim back this land?' : 'Buy this land for ' + fmt(expected.toString()) + ' DAI?', 'The land is recorded on chain if needed, the exact DAI price is approved, then the purchase is sent. Each step is a separate transaction.' + (optIn ? ' You chose the refundable escrow option.' : '')))) return;
+    if (!buyingSelf && !(await acceptTerms())) return;
+    var escrowNote = '';
+    if (buyingSelf && BigInt(live.activeRefundBalance || 0) > 0n) {
+      escrowNote = ' WARNING: you hold ' + fmt(live.activeRefundBalance) + ' DAI in refundable escrow. Delisting (claiming back) this land releases up to ' + fmt(expected.toString()) + ' DAI of that escrow to the project, and that part is no longer refundable.';
+    }
+    if (!(await confirmAction(buyingSelf ? 'Claim back this land?' : 'Buy this land for ' + fmt(expected.toString()) + ' DAI?', 'The land is recorded on chain if needed, the exact DAI price is approved, then the purchase is sent. Each step is a separate transaction.' + (optIn ? ' You chose the refundable escrow option.' : '') + escrowNote))) return;
     var hash = await ensureReveal(plot);
-    var current = await landContract.methods.getPlotData(hash).call();
+    console.log(hash);
+    var current = (await readPlot(plot, true)).raw;
     var lifecycle = Number(current.status[0]);
     var self = same(current.owner, myaccounts);
     if (!(lifecycle === 1 && same(current.owner, ZERO)) && lifecycle !== 4) throw new Error('This land is not for sale');
     if (optIn && (lifecycle !== 1 || BigInt(live.totalRaised) >= BigInt(live.WITHDRAW_THRESHOLD) || live.hasApprovedContract)) throw new Error('The escrow option is no longer available for this purchase. Uncheck it and review the price again.');
-    var price = validation(DOMPurify.sanitize(await landContract.methods.priceOf(hash).call()));
+    var round = validation(DOMPurify.sanitize(String(await landContract.methods.fundRound().call())));
+    var price = priceFor(current.weight, round).toString();
+    if (price !== expected.toString()) throw new Error('The price changed to ' + fmt(price) + ' DAI (round ' + round + '). Review the land again.');
     if (!self) {
       showStatus('Checking your DAI balance and allowance…');
       if (BigInt(await daiContract.methods.balanceOf(myaccounts).call()) < BigInt(price)) {
@@ -1774,62 +2273,218 @@
         await sendTx(daiContract, 'approve', [deployment.address, price], 'Approve ' + fmt(price) + ' DAI');
       }
     }
-    var latest = await landContract.methods.getPlotData(hash).call();
-    var quote = validation(DOMPurify.sanitize(await landContract.methods.priceOf(hash).call()));
-    if (!same(latest.owner, current.owner) || latest.status[0] !== current.status[0] || quote !== price) throw new Error('The price or owner changed while you were buying. Review the land again; any completed approval remains.');
+    showStatus('Final check before sending…');
+    var latest = (await readPlot(plot, true)).raw;
+    var latestRound = validation(DOMPurify.sanitize(String(await landContract.methods.fundRound().call())));
+    if (!same(latest.owner, current.owner) || latest.status[0] !== current.status[0] || latestRound !== round) throw new Error('The price or owner changed while you were buying. Review the land again; any completed approval remains.');
     await sendTx(landContract, 'claimLand', [hash, optIn], self ? 'Claim to self / delist' : 'Buy land for ' + fmt(price) + ' DAI');
+    await readPlot(plot, true);
     Swal.close();
-    await Swal.fire(self ? 'Land delisted' : 'You own this land!', self ? 'Your open presale listing was claimed back to you.' : 'Purchase confirmed for ' + fmt(price) + ' DAI.', 'success');
+    await Swal.fire(self ? 'Land delisted' : 'You own this land!', self ? 'Your open presale listing was claimed back to you.' : 'Purchase confirmed for ' + fmt(price) + ' DAI. It now appears under My lands.', 'success');
     await refreshContract();
+  }
+  // ----- Subdivide: one popup with a clickable 3×3 grid (tap a square to cycle its option), then reveal + subdivide -----
+  // Cell states: 0 private, 1 for sale, 2 private + carries permit, 3 for sale + carries permit. At most one carrier.
+  function childGridBody(children, port, note) {
+    var root = document.createElement('div'), states = [], cells = [];
+    root.className = 'land-popup';
+    var hint = document.createElement('p');
+    hint.className = 'grid-hint';
+    hint.textContent = port > 0 ? 'Click a square to cycle its option. Child ' + port + ' must carry the port permit, so it cycles private / for sale (both carrying the permit); the others cycle private / for sale.' : 'Click a square to cycle: private → for sale → private (carries permit) → for sale (carries permit). Only one child can carry the permit. Unsold children stay private.';
+    root.append(hint);
+    var grid = document.createElement('div');
+    grid.className = 'child-grid';
+    var summary = document.createElement('p');
+    summary.className = 'grid-summary';
+    function label(st) { return (st & 1 ? 'for sale' : 'private') + (st & 2 ? ' + permit' : ''); }
+    function paint() {
+      var sale = 0, carrier = -1;
+      cells.forEach(function(cell, i) {
+        var st = states[i];
+        cell.className = 'cell' + (st & 1 ? ' sale' : '') + (st & 2 ? ' carry' : '') + (BigInt(children[i].record.weight || 0) === 0n ? ' zero' : '');
+        cell.querySelector('.state').textContent = label(st);
+        if (st & 1) sale++;
+        if (st & 2) carrier = i;
+      });
+      summary.textContent = sale + ' for sale, ' + (9 - sale) + ' private' + (carrier >= 0 ? ', child ' + carrier + ' carries the permit' : port > 0 ? '' : ', no permit carried') + '.';
+    }
+    children.forEach(function(child, i) {
+      var cell = document.createElement('div'), w = BigInt(child.record.weight || 0), head = document.createElement('strong'), coords = document.createElement('small'), weight = document.createElement('small'), state = document.createElement('div');
+      head.textContent = 'Child ' + i;
+      coords.textContent = 'x: ' + child.record.x + ' y: ' + child.record.y;
+      weight.textContent = 'w: ' + w.toString();
+      state.className = 'state';
+      cell.append(head, coords, weight, state);
+      states.push(port > 0 && i === port - 1 ? 2 : 0);
+      cell.addEventListener('click', function() {
+        var st = states[i], next;
+        if (port > 0) next = i === port - 1 ? (st ^ 1) : ((st + 1) & 1);
+        else next = (st + 1) % 4;
+        if (w === 0n && (next & 1)) next = port > 0 ? (next & 2) : (next === 1 ? 2 : 0);
+        if (next & 2) states.forEach(function(s, n) { if (n !== i) states[n] = s & 1; });
+        states[i] = next;
+        paint();
+      });
+      cells.push(cell);
+      grid.append(cell);
+    });
+    root.append(grid, summary);
+    if (note) { var n = document.createElement('p'); n.className = 'note'; n.textContent = note; root.append(n); }
+    paint();
+    root.pick = function() {
+      var carrier = states.indexOf(2), forSale = [];
+      if (carrier < 0) carrier = states.indexOf(3);
+      states.forEach(function(st, i) { if (st & 1) forSale.push(i); });
+      return { carrier: carrier < 0 ? 9 : carrier, forSale: forSale };
+    };
+    return root;
   }
   async function subdividePlot() {
     var plot = selected;
     await refreshContract();
     var current = chainInfo && chainInfo.plot;
     if (!current || !same(current.owner, myaccounts)) throw new Error('You are not the current owner');
+    if ([3, 4].indexOf(Number(current.status[0])) < 0) throw new Error('Only owned land can be subdivided');
     var size = Number(plot.record.size) / 3;
     if ([1, 3, 9].indexOf(size) < 0) throw new Error('This land cannot be subdivided');
-    var children = [];
-    for (var i = 0; i < 9; i++) {
-      var child = plotsByPosition[(Number(plot.record.x) + (i % 3) * size) + ',' + (Number(plot.record.y) + Math.floor(i / 3) * size) + ',' + size];
-      if (!child) throw new Error('All nine child records are required in the export');
-      children.push(child);
-    }
     var port = Number(current.status[1] || 0);
-    var carrier = Number(await promptText('Subdivision carrier', 'Child index 0–8 in row-major order, or 9 to renounce higher permits. A port plot requires its designated child.', port > 0 ? String(port - 1) : '9'));
-    if (!Number.isInteger(carrier) || carrier < 0 || carrier > 9 || port === 10 || (port > 0 && carrier !== port - 1)) throw new Error('Invalid carrier for this plot');
-    var raw = await promptText('Children for open presale', 'Comma-separated child indices 0–8 to list publicly, or leave empty.', '');
-    var forSale = raw.trim() === '' ? [] : raw.split(',').map(function(s) { return Number(s.trim()); });
-    if (forSale.some(function(n) { return !Number.isInteger(n) || n < 0 || n > 8; })) throw new Error('Invalid sale index');
-    if (forSale.some(function(i) { return BigInt(children[i].record.weight) === 0n; })) throw new Error('Zero-weight children cannot be listed for sale');
-    if (!(await confirmAction('Subdivide into nine?', 'All nine children must be recorded on chain first; each missing record is its own transaction. Carrier: ' + carrier + '. Listed children: ' + (forSale.join(', ') || 'none') + '.'))) return;
-    for (var j = 0; j < 9; j++) {
-      showStatus('Preparing child ' + (j + 1) + ' of 9…');
-      await ensureReveal(children[j]);
-    }
-    await sendTx(landContract, 'subdivide', [positionHash(plot.record), carrier, forSale], 'Subdivide land');
+    if (port === 10) throw new Error('This plot carries a permit and cannot be subdivided');
+    var children = childPlots(plot);
+    if (children.some(function(c) { return !c; })) throw new Error('All nine child records are required in the export');
+    showStatus('Checking the nine children on chain…');
+    var reads = await readChildren(plot, true);
+    var missing = reads.filter(function(c) { return !c.revealed; }).length;
     Swal.close();
+    var body = childGridBody(children, port, (missing ? missing + ' of the 9 children still need to be recorded on chain first (one extra transaction). ' : '') + 'Then the subdivision itself is one transaction.');
+    var result = await Swal.fire({ titleText: 'Subdivide ' + plot.record.size + '×' + plot.record.size + ' at (' + plot.record.x + ', ' + plot.record.y + ') into nine', html: body, showCancelButton: true, confirmButtonText: 'Subdivide',
+      preConfirm: function() { return body.pick(); } });
+    if (!result.isConfirmed || !result.value) return;
+    var carrier = result.value.carrier, forSale = result.value.forSale;
+    if (!Number.isInteger(carrier) || carrier < 0 || carrier > 9 || (port > 0 && carrier !== port - 1)) throw new Error('Choose which child carries the permit');
+    if (forSale.some(function(n) { return !Number.isInteger(n) || n < 0 || n > 8 || BigInt(children[n].record.weight) === 0n; })) throw new Error('Invalid sale selection');
+    await ensureReveals(children);
+    showStatus('Subdividing…');
+    await sendTx(landContract, 'subdivide', [positionHash(plot.record), carrier, forSale], 'Subdivide land');
+    await Promise.all([readPlot(plot, true), readChildren(plot, true)]);
+    Swal.close();
+    await Swal.fire('Land subdivided', 'The nine children are now yours' + (forSale.length ? '; ' + forSale.length + ' listed for public sale.' : '.'), 'success');
     await refreshContract();
+    var first = children[0];
+    selectedSquare = plotsByPosition[first.record.x + ',' + first.record.y + ',1'] || null;
+    await selectPlot(first);
+  }
+  // ----- Unify: preview the nine children on the map, list what blocks it, then one transaction -----
+  // The parent recorded in the export is the natural target; otherwise the selected land is taken as top-left.
+  function unifyTarget(plot) {
+    var r = plot.record, size = Number(r.size || 1);
+    if (size >= 27) return null;
+    if (plot.parentPlot && Number(plot.parentPlot.record.size) === size * 3) return plot.parentPlot;
+    return { record: { x: Number(r.x), y: Number(r.y), size: size * 3 }, dynamic: true };
+  }
+  // Resolve the land of `size` that covers a clicked cell: a remembered chain entry, else the export record, else a dynamic plot.
+  async function plotCovering(cx, cy, size) {
+    if (mapData) await ensureChunks([recordChunkAt(cx, cy), chunkIndexAt(cx, cy)]);
+    var key, hit = null;
+    for (key in chainCache) {
+      var e = chainCache[key];
+      if (e.size === size && cx >= e.x && cx < e.x + size && cy >= e.y && cy < e.y + size) { hit = e; break; }
+    }
+    if (hit) return plotsByPosition[hit.x + ',' + hit.y + ',' + size] || { hash: hit.hash, record: { x: hit.x, y: hit.y, size: size, status: hit.status.slice(), weight: hit.weight }, label: 'Unified land (not in original export)', dynamic: true };
+    var i = initialGrid ? initialGrid[cy * 690 + cx] : -1, top = i >= 0 ? parcelList[i] : { x: cx, y: cy };
+    var ax = top.x + Math.floor((cx - top.x) / size) * size, ay = top.y + Math.floor((cy - top.y) / size) * size;
+    return plotsByPosition[ax + ',' + ay + ',' + size] || { hash: positionHash({ x: ax, y: ay, size: size }), record: { x: ax, y: ay, size: size, status: [0], weight: '0' }, label: 'Land (not in original export)', dynamic: true };
+  }
+  function unifyRow(child, read) {
+    var st = read.revealed ? read.state : null, status = st ? Number(st.status[0]) : Number((child.record.status || [])[0]);
+    var mine = st && same(st.owner, myaccounts), ok = !!(mine && (status === 3 || status === 4));
+    var why = ok ? (status === 4 ? 'yours (listed — listing is removed)' : 'yours') : !read.revealed ? 'not yet on chain — ' + (status === 1 ? 'buy it first' : 'not for sale') : same(st.owner, ZERO) ? (status === 1 ? 'for sale — buy it first' : 'not for sale') : status === 0 ? 'subdivided — unify its children first' : mine ? 'pending transfer' : 'owned by ' + st.owner;
+    return { x: Number(child.record.x), y: Number(child.record.y), size: Number(child.record.size || 1), ok: ok, why: why, hash: read.hash };
+  }
+  // Nine same-size lands forming a full 3×3 square, sorted row-major (as the contract expects), else a reason string.
+  function unifyLayout(preview) {
+    var c = preview.children, cs = preview.childSize;
+    if (c.length !== 9) return 'Select exactly 9 lands (' + c.length + ' selected).';
+    if (c.some(function(r) { return r.size !== cs; })) return 'All nine lands must be ' + cs + '×' + cs + '.';
+    var minx = Math.min.apply(null, c.map(function(r) { return r.x; })), miny = Math.min.apply(null, c.map(function(r) { return r.y; })), sorted = [];
+    for (var i = 0; i < 9; i++) {
+      var x = minx + (i % 3) * cs, y = miny + Math.floor(i / 3) * cs, hit = c.filter(function(r) { return r.x === x && r.y === y; })[0];
+      if (!hit) return 'The selected lands do not form one adjacent 3×3 square (missing (' + x + ', ' + y + ')).';
+      sorted.push(hit);
+    }
+    preview.x = minx; preview.y = miny; preview.size = cs * 3; preview.children = sorted;
+    return null;
+  }
+  function renderUnify() {
+    var preview = unifyPreview, list = $('unifyList'), problem = unifyLayout(preview), rows = preview.children;
+    list.replaceChildren();
+    rows.forEach(function(row) {
+      var li = document.createElement('li');
+      li.className = row.ok ? 'ok' : 'bad';
+      li.textContent = '(' + row.x + ', ' + row.y + ') ' + row.size + '×' + row.size + ': ' + row.why;
+      list.append(li);
+    });
+    var ready = !problem && rows.every(function(r) { return r.ok; }), owned = rows.filter(function(r) { return r.ok; }).length;
+    show('unifyState', (ready ? 'All nine lands are yours — unite them into one ' + preview.size + '×' + preview.size + ' land.' : 'You own ' + owned + ' of the ' + rows.length + ' selected ' + preview.childSize + '×' + preview.childSize + ' lands.' + (problem ? ' ' + problem : ' Buy or unify the red ones first.')) + ' Click lands on the map to select or unselect them.');
+    $('unifyGo').hidden = !ready;
+    $('unifyBox').hidden = false;
+    draw();
+  }
+  async function unifyToggle(cx, cy) {
+    var preview = unifyPreview, plot = await plotCovering(cx, cy, preview.childSize), x = Number(plot.record.x), y = Number(plot.record.y);
+    var at = preview.children.findIndex(function(r) { return r.x === x && r.y === y; });
+    if (at >= 0) preview.children.splice(at, 1);
+    else {
+      if (preview.children.length >= 9) throw new Error('Nine lands are already selected — unselect one first');
+      showStatus('Checking land at (' + x + ', ' + y + ')…');
+      var read = await readPlot(plot, true);
+      Swal.close();
+      preview.children.push(unifyRow(plot, read));
+    }
+    renderUnify();
   }
   async function unifyPlots() {
-    var plot = selected;
-    await refreshContract();
-    var r = plot.record, size = Number(r.size || 1);
-    if ([1, 3, 9].indexOf(size) < 0) throw new Error('Select the top-left child (size 1, 3 or 9)');
-    var hashes = [];
-    for (var i = 0; i < 9; i++) {
-      hashes.push(positionHash({ x: Number(r.x) + (i % 3) * size, y: Number(r.y) + Math.floor(i / 3) * size, size: size }));
-    }
-    showStatus('Checking all nine children…');
-    for (var j = 0; j < 9; j++) {
-      var p = await landContract.methods.getPlotData(hashes[j]).call();
-      if (!same(p.owner, myaccounts) || [3, 4].indexOf(Number(p.status[0])) < 0 || Number(p.size) !== size) throw new Error('You must own all nine adjacent children of the same size');
-    }
+    var plot = selected, parent = unifyTarget(plot);
+    if (!parent) throw new Error('A 27×27 land is already the largest size');
+    var pr = parent.record, need = [];
+    [[0, 0], [pr.size - 1, 0], [0, pr.size - 1], [pr.size - 1, pr.size - 1]].forEach(function(d) { if (cellOk(pr.x + d[0], pr.y + d[1])) need.push(recordChunkAt(pr.x + d[0], pr.y + d[1]), chunkIndexAt(pr.x + d[0], pr.y + d[1])); });
+    await ensureChunks(need);
+    var children = childPlots(parent);
+    if (children.some(function(c) { return !c; })) throw new Error('The nine lands of this square are not all in the export — select the top-left land of a square whose lands exist');
+    showStatus('Checking the nine lands that would unite…');
+    var reads = await Promise.all(children.map(function(c) { return readPlot(c, true); }));
     Swal.close();
-    if (!(await confirmAction('Unify nine lands?', 'The selected land is the top-left child. All nine merge back into their parent. Port and carrier flags on children are cleared.'))) return;
+    var rows = reads.map(function(c, i) { return unifyRow(children[i], c); });
+    unifyPreview = { x: Number(parent.record.x), y: Number(parent.record.y), size: Number(parent.record.size), childSize: Number(plot.record.size || 1), children: rows };
+    highlight = null;
+    zoom = Math.max(zoom, Math.min(MAX_ZOOM, canvas.width / (unifyPreview.size * 4)));
+    centerOn(unifyPreview.x + unifyPreview.size / 2, unifyPreview.y + unifyPreview.size / 2);
+    renderUnify();
+    canvas.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    await Swal.fire('Pick the nine lands', 'The square is shown on the map: green lands are yours, red ones are not. Click a land on the map to unselect it or to select a different adjacent one, then press Unify now.', 'info');
+  }
+  async function unifyConfirm() {
+    var preview = unifyPreview;
+    if (!preview) throw new Error('Nothing selected to unify');
+    var problem = unifyLayout(preview);
+    if (problem) throw new Error(problem);
+    if (!preview.children.every(function(c) { return c.ok; })) throw new Error('Not all nine lands are yours: ' + preview.children.filter(function(c) { return !c.ok; }).map(function(c) { return '(' + c.x + ', ' + c.y + ') ' + c.why; }).join('; '));
+    if (!(await confirmAction('Unite nine lands into one ' + preview.size + '×' + preview.size + '?', 'All nine merge into one land at (' + preview.x + ', ' + preview.y + ') in one transaction. Any public listings on the children are removed.'))) return;
+    var hashes = preview.children.map(function(c) { return c.hash; });
     await sendTx(landContract, 'unify', [hashes], 'Unify nine lands');
     Swal.close();
+    unifyPreview = null; $('unifyBox').hidden = true;
+    var parent = plotsByPosition[preview.x + ',' + preview.y + ',' + preview.size] || { hash: positionHash({ x: preview.x, y: preview.y, size: preview.size }), record: { x: preview.x, y: preview.y, size: preview.size, status: [3], weight: '0' }, label: 'Unified land (not in original export)', dynamic: true };
+    await readPlot(parent, true);
+    await Promise.all(preview.children.map(function(c) { var p = plotsByPosition[c.x + ',' + c.y + ',' + c.size]; return p ? readPlot(p, true) : null; }));
+    await Swal.fire('Lands united', 'You now own one ' + preview.size + '×' + preview.size + ' land.', 'success');
     await refreshContract();
+    selectedSquare = plotsByPosition[preview.x + ',' + preview.y + ',1'] || null;
+    await selectPlot(parent);
+  }
+  function unifyCancel() {
+    unifyPreview = null; $('unifyBox').hidden = true;
+    if (selected) highlight = { x: Number(selected.record.x), y: Number(selected.record.y), size: Number(selected.record.size || 1) };
+    draw();
   }
   async function cancelPending() {
     var hash = chainInfo.hash;
@@ -1862,12 +2517,12 @@
     var user = validAddress((await promptText('Reclaim refunded land', 'Opted-out account whose land will be reclaimed.')).trim());
     await refreshContract();
     if (!(validation(DOMPurify.sanitize(await landContract.methods.optOut(user).call())) === true)) throw new Error('That account is not opted out');
-    var count = BigInt(await landContract.methods.ownedHashCount(user).call());
+    var count = BigInt(await landContract.methods.getLength(1, user).call());
     if (count === 0n) throw new Error('No lands to reclaim');
     var index = (count - 1n).toString();
     var hash = validation(DOMPurify.sanitize(await landContract.methods.ownedHashes(user, index).call()));
     if (!(await confirmAction('Reclaim one land?', 'Reclaims the last listed land (index ' + index + ') from ' + user + '. Repeat to reclaim more.'))) return;
-    await sendTx(landContract, 'reclaimLand', [user, [index], [hash]], 'Reclaim land');
+    await sendTx(landContract, 'reclaimLand', [user, [index], [hash], false], 'Reclaim land');
     Swal.close();
     await refreshContract();
   }
@@ -1891,27 +2546,28 @@
     document.querySelectorAll('main button, main input, main select').forEach(function(el) { el.disabled = busy; });
     var onChain = chainInfo && chainInfo.plot;
     var operational = live && (live.chainTime < Number(live.refundDeadline) || BigInt(live.totalRaised) >= BigInt(live.WITHDRAW_THRESHOLD));
-    var initialSale = selected && (onChain ? Number(onChain.status[0]) === 1 && same(onChain.owner, ZERO) : Number((selected.record.status || [])[0]) === 1);
+    var initialSale = selected && (onChain ? Number(onChain.status[0]) === 1 && same(onChain.owner, ZERO) : Number((selected.record.status || [])[0]) === 1 && BigInt(selected.record.weight || 0) > 0n);
     var escrowEligible = loginType && live && rootMatches() && initialSale && operational && !live.optOut && !live.hasApprovedContract && BigInt(live.totalRaised) < BigInt(live.WITHDRAW_THRESHOLD);
     $('escrowOption').hidden = !escrowEligible;
     if (!escrowEligible && !busy) $('escrowOptIn').checked = false;
     if (legacyPick && legacyPick.estimate !== undefined) addAction('landActions', 'Buy this land', buyLand);
-    if (selected && !selected.dynamic) {
-      if (!loginType && initialSale) addAction('landActions', 'Buy this land — log in', buyLand);
-      if (loginType && !live && initialSale) addAction('landActions', 'Buy this land', buyLand);
+    if (selected) {
+      // Before login only the buy entry point is shown; it logs the user in and then continues the purchase.
+      if (!loginType && initialSale && !selected.dynamic) addAction('landActions', 'Buy this land', buyLand);
+      if (loginType && !live && initialSale && !selected.dynamic) addAction('landActions', 'Buy this land', buyLand);
       if (loginType && live) {
         if (!chainInfo || !chainInfo.revealed) {
-          if (rootMatches() && initialSale && operational && !live.optOut) addAction('landActions', 'Buy this land', buyLand);
+          if (!selected.dynamic && rootMatches() && initialSale && operational && !live.optOut) addAction('landActions', 'Buy this land', buyLand);
         } else if (onChain) {
           var status = Number(onChain.status[0]), owned = same(onChain.owner, myaccounts);
           if ((status === 1 && same(onChain.owner, ZERO)) || status === 4) {
             if (operational && !live.optOut && chainInfo.price !== undefined) addAction('landActions', owned ? 'Claim back / delist' : 'Buy this land', buyLand);
           }
           if (owned && (status === 3 || status === 4)) {
-            if (Number(onChain.size) > 1 && Number(onChain.status[1]) !== 10 && rootMatches() && operational && !live.optOut) addAction('landActions', 'Subdivide', subdividePlot);
-            if (Number(onChain.size) < 27 && operational && !live.optOut) addAction('landActions', 'Unify nine (this is top-left)', unifyPlots);
+            if (Number(onChain.size) > 1 && Number(onChain.status[1]) !== 10 && rootMatches() && operational && !live.optOut) addAction('landActions', 'Subdivide into nine', subdividePlot);
+            if (Number(onChain.size) < 27 && operational && !live.optOut) addAction('landActions', 'Unite nine lands', unifyPlots);
           }
-          if (owned && chainInfo.pendingApproval) addAction('landActions', 'Cancel pending transfer', cancelPending);
+          if (owned && status === 5) addAction('landActions', 'Cancel pending transfer', cancelPending);
           if (same(live.assigner, myaccounts) && status === 2) addAction('landActions', 'Assign land', async function() {
             var recipient = validAddress((await promptText('Assign land', 'Recipient for this assignable land')).trim());
             var hash = await ensureReveal(selected);
@@ -1972,14 +2628,25 @@
   $('loginButton').addEventListener('click', function() { runAction(login); });
   $('logoutButton').addEventListener('click', function() { runAction(async function() { logout(); }); });
   $('refreshButton').addEventListener('click', function() { runAction(refreshContract); });
+  $('contractRefresh').addEventListener('click', function() { runAction(refreshContract); });
   $('applyDeployment').addEventListener('click', function() { runAction(refreshContract); });
+  $('contractAddress').value = savedDeployment() || DEFAULT_CONTRACT;
+  show('defaultDeployment', 'Official Polygon contract: ' + DEFAULT_CONTRACT);
+  $('useDefaultDeployment').addEventListener('click', function() {
+    $('contractAddress').value = DEFAULT_CONTRACT;
+    rememberDeployment(DEFAULT_CONTRACT);
+    landContract = null; daiContract = null; deployment = null; live = null; chainReads = {};
+    runAction(refreshContract);
+  });
   $('contractAddress').addEventListener('input', function() {
-    landContract = null; daiContract = null; deployment = null; live = null;
+    landContract = null; daiContract = null; deployment = null; live = null; chainReads = {};
     renderContract();
-    show('networkState', 'Deployment changed — verify before transacting.');
+    show('networkState', 'Deployment changed — press "Verify deployment" before transacting.');
+    renderActions();
   });
   $('mapView').addEventListener('change', draw);
-  $('showParcels').addEventListener('change', draw);
+  $('showParcels').addEventListener('change', function() { if ($('showParcels').checked) $('showMine').checked = false; draw(); });
+  $('showMine').addEventListener('change', function() { if ($('showMine').checked) $('showParcels').checked = false; draw(); });
   $('showTowns').addEventListener('change', draw);
   $('retryMap').addEventListener('click', loadWorld);
   $('zoomIn').addEventListener('click', function() { zoomAt(1.4); });
@@ -1988,6 +2655,9 @@
   $('pickCell').addEventListener('click', function() { inspectAndPopup(Number($('pickX').value), Number($('pickY').value)); });
   $('moreOwned').addEventListener('click', function() { runAction(loadOwned); });
   $('withdrawButton').addEventListener('click', function() { runAction(withdraw); });
+  $('resetDb').addEventListener('click', function() { runAction(resetDatabase); });
+  $('unifyGo').addEventListener('click', function() { runAction(unifyConfirm); });
+  $('unifyCancel').addEventListener('click', unifyCancel);
   requestWalletAnnouncements();
   renderActions();
   resizeCanvas();
@@ -1995,6 +2665,7 @@
   if (window.ResizeObserver) new ResizeObserver(resizeCanvas).observe(canvas);
   else window.addEventListener('resize', resizeCanvas);
   loadWorld();
+  bootDeployment();
   </script>
 </body>
 </html>

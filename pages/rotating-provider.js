@@ -57,6 +57,7 @@ var fallbackProvidersDefault = [
   // Configuration constants
   var FALLBACK_COOLDOWN_CALLS = 50;  // Number of calls to stay in fallback mode
   var MAX_CONSECUTIVE_FAILURES = 4;  // Max consecutive fallback failures before trying preferred again
+  var REQUEST_TIMEOUT_MS = 20000;    // A node that does not answer in time is rotated instead of hanging the page
 
   /**
    * Check if an error is a rate limit error
@@ -79,6 +80,11 @@ var fallbackProvidersDefault = [
       message.includes(' requests') ||
       message.includes('throttle') ||
       message.includes('invalid json rpc response') ||
+      message.includes('connection error') ||
+      message.includes('connection timeout') ||
+      message.includes("couldn't connect") ||
+      message.includes('failed to fetch') ||
+      message.includes('network error') ||
       message.includes('did it run out of gas') ||
       message.includes("returned values aren't valid") ||
       message.includes('is not a function') ||
@@ -246,13 +252,13 @@ var fallbackProvidersDefault = [
     
     // Create preferred providers
     this.preferredConfigs.forEach(function(config) {
-      self.preferredProviders.push(new Web3Provider(config.url));
+      self.preferredProviders.push(new Web3Provider(config.url, { timeout: REQUEST_TIMEOUT_MS }));
       self.preferredStats.push(new ProviderStats(config));
     });
     
     // Create fallback providers
     this.fallbackConfigs.forEach(function(config) {
-      self.fallbackProviders.push(new Web3Provider(config.url));
+      self.fallbackProviders.push(new Web3Provider(config.url, { timeout: REQUEST_TIMEOUT_MS }));
       self.fallbackStats.push(new ProviderStats(config));
     });
     

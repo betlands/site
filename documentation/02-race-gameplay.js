@@ -96,7 +96,7 @@ Roads are charted by algorithm along the path of least resistance — avoiding d
 
 Roads grant a tiered walking-speed bonus (5% at T1 scaling down to 3% at T8 — up to 30% total) and are somewhat safer to travel — though roads that stay too safe for too long will attract spawning mobs. Villages and landowners can post road-building quests, and smaller plots may lay modest dirt roads.
 
-Travel itself is calibrated to feel like a journey without becoming a chore: villages sit roughly 7–10 minutes' walk apart with obstacles considered. Quests generally return goods to the issuing city, and villages hand cargo down the line so logistics players can carry it further — long-haul transport is a genuine career. Later improvements bring boats, horses, and prize-awarded waypoints. The game launches as a 2.5D overhead world, with graphical ambitions scaling with funding.
+Travel itself is calibrated to feel like a journey without becoming a chore: villages sit roughly 7–10 minutes' walk apart with obstacles considered. Quests generally return goods to the issuing city, and villages hand cargo down the line so logistics players can carry it further — long-haul transport is a genuine career. Later improvements bring boats, horses, and prize-awarded waypoints. To increase the games excitement and to reduce reliance on bots, moving items far away should be a logistics puzzle as opposed to a repetitive task. City bound caravans and boats will bulk transfer most of the goods which creates the rich gameplay of allegiance, logistics and diplomacy. Initially towns communicate via scouts and carrier pidgeons. The game launches as a 2.5D overhead world, with graphical ambitions scaling with funding.
 
 ## Stamped Coins and the Trading Floor
 
